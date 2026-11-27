@@ -44,7 +44,7 @@ export const registerSchema = z
     originState: z.string().trim().min(2, 'الولاية الأصلية مطلوبة').max(60),
     profession: z.string().trim().min(2, 'المهنة مطلوبة').max(80),
     interests: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
-    consent: z.literal(true, { errorMap: () => ({ message: 'يجب الموافقة على الخصوصية والشروط' }) }),
+    consent: z.literal(true, { message: 'يجب الموافقة على الخصوصية والشروط' }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'كلمتا المرور غير متطابقتين',
@@ -78,7 +78,7 @@ export const resetPasswordSchema = z
 export const paymentRequestSchema = z.object({
   tier: z.enum(['ORGANIZED', 'ACTIVE', 'INSTITUTIONAL_SPONSOR']),
   transferAmount: z.coerce
-    .number({ invalid_type_error: 'المبلغ مطلوب' })
+    .number({ message: 'المبلغ مطلوب' })
     .int('المبلغ يجب أن يكون رقماً صحيحاً')
     .min(100, 'المبلغ غير صحيح')
     .max(100_000_000),
@@ -93,7 +93,7 @@ export const paymentRequestSchema = z.object({
 export const identitySchema = z.object({
   idType: z.enum(['NATIONAL_ID', 'PASSPORT', 'DRIVING_LICENSE', 'OTHER']),
   fullNameOnId: z.string().trim().regex(arabicOrLatinName, 'الاسم كما في الهوية مطلوب'),
-  consent: z.literal(true, { errorMap: () => ({ message: 'يجب الموافقة على معالجة البيانات' }) }),
+  consent: z.literal(true, { message: 'يجب الموافقة على معالجة البيانات' }),
 });
 
 export const reviewSchema = z.object({
