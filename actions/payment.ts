@@ -1,0 +1,62 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { prisma } from '@/lib/db';
+import { getCurrentUser } from '@/lib/session';
+import { rateLimit } from '@/lib/rate-limit';
+import { paymentRequestSchema } from '@/lib/validation';
+import { paymentRequestSchema as schema } from '@/lib/validation';
+import { ui } from '@/lib/i18n/ar';
+import { createPaymentRequest, ServiceError } from '@/server/services/payment';
+import { serviceErrorMessage } from '@/lib/error-messages';
+import type { ActionState } from './types';
+
+export async function submitPaymentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: ui.errors.unauthorized };
+
+  const limit = await rateLimit(`payment:${user.id}`, 5, 3600);
+  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+
+  const parsed = paymentRequestSchema.safeParse({
+    tier: formData.get('tier'),
+    transferAmount: formData.get('transferAmount'),
+    transferDate: formData.get('transferDate'),
+    referenceNo: formData.get('referenceNo') ?? '',
+    memberNote: formData.get('memberNote') ?? '',
+  });
+  if (!parsed.success) {
+    return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
+  }
+
+  const receipt = formData.get('receipt');
+  if (!(receipt instanceof File) || receipt.size === 0) {
+    return { ok: false, message: 'صورة إشعار التحويل مطلوبة.', errors: { receipt: ['الملف مطلوب'] } };
+  }
+
+  const member = await prisma.member.findUnique({
+    where: { id: user.id },
+    select: { fullName: true, email: true },
+  });
+  if (!member) return { ok: false, message: ui.errors.unauthorized };
+
+  try {
+    await createPaymentRequest({
+      memberId: user.id,
+      memberName: member.fullName,
+      memberEmail: member.email,
+      data: parsed.data,
+      receipt,
+    });
+  } catch (error) {
+    if (error instanceof ServiceError) return { ok: false, message: serviceErrorMessage(error.code) };
+    throw error;
+  }
+
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/payment');
+  redirect('/dashboard/payment?submitted=1');
+}
+
+export { schema as paymentSchema };

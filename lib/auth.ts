@@ -1,0 +1,96 @@
+import NextAuth from 'next-auth';
+import Credentials from 'next-auth/providers/credentials';
+import { verify } from '@node-rs/argon2';
+import { authenticator } from 'otplib';
+import { env, flags } from './env';
+import { prisma } from './db';
+import { loginSchema } from './validation';
+
+// Allow one 30s step of clock drift on both sides when checking TOTP codes.
+authenticator.options = { window: 1 };
+import { rateLimit } from './rate-limit';
+
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
+  secret: env.authSecret || (process.env.NODE_ENV === 'production' ? undefined : 'dev-insecure-secret-change-me'),
+  session: { strategy: 'jwt', maxAge: 60 * 60 * 8, updateAge: 60 * 30 },
+  pages: { signIn: '/login', error: '/login' },
+  providers: [
+    Credentials({
+      name: 'credentials',
+      credentials: {
+        email: { label: 'البريد الإلكتروني', type: 'email' },
+        password: { label: 'كلمة المرور', type: 'password' },
+        token: { label: 'رمز التحقق الثنائي', type: 'text' },
+      },
+      authorize: async (raw, request) => {
+        if (!flags.database) return null;
+        const parsed = loginSchema.safeParse(raw);
+        if (!parsed.success) return null;
+        const { email, password, token } = parsed.data;
+
+        const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+        const limit = await rateLimit(`login:${ip}:${email}`, 10, 300);
+        if (!limit.ok) return null;
+
+        const member = await prisma.member.findUnique({ where: { email } });
+        if (!member) return null;
+        if (member.lockedUntil && member.lockedUntil > new Date()) return null;
+        if (member.accountStatus !== 'ACTIVE') return null;
+
+        const valid = await verify(member.passwordHash, password).catch(() => false);
+        if (!valid) {
+          const failedLogins = member.failedLogins + 1;
+          await prisma.member.update({
+            where: { id: member.id },
+            data: {
+              failedLogins,
+              lockedUntil: failedLogins >= MAX_FAILED_LOGINS ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
+            },
+          });
+          return null;
+        }
+
+        if (member.role !== 'MEMBER' && member.twoFactorEnabled) {
+          if (!token || !member.twoFactorSecret) return null;
+          if (!authenticator.check(token, member.twoFactorSecret)) return null;
+        }
+
+        await prisma.member.update({ where: { id: member.id }, data: { failedLogins: 0, lockedUntil: null } });
+
+        return {
+          id: member.id,
+          name: member.fullName,
+          email: member.email,
+          role: member.role,
+          tier: member.tier,
+          status: member.accountStatus,
+          twoFactorEnabled: member.twoFactorEnabled,
+        };
+      },
+    }),
+  ],
+  callbacks: {
+    jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.role = user.role ?? 'MEMBER';
+        token.tier = user.tier ?? 'SUPPORTER';
+        token.status = user.status ?? 'ACTIVE';
+        token.twoFactorEnabled = user.twoFactorEnabled ?? false;
+      }
+      return token;
+    },
+    session({ session, token }) {
+      session.user.id = token.id ?? '';
+      session.user.role = token.role ?? 'MEMBER';
+      session.user.tier = token.tier ?? 'SUPPORTER';
+      session.user.status = token.status ?? 'ACTIVE';
+      session.user.twoFactorEnabled = Boolean(token.twoFactorEnabled);
+      return session;
+    },
+  },
+});

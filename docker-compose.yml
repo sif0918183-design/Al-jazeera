@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: tahrir_aljazira
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d tahrir_aljazira']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      target: dev
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/tahrir_aljazira
+      AUTH_SECRET: ${AUTH_SECRET:-dev-only-change-me-please-32-chars}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3000}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      FILE_ENCRYPTION_KEY: ${FILE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000001}
+      EMAIL_FROM: ${EMAIL_FROM:-حركة تحرير الجزيرة <no-reply@example.com>}
+    ports:
+      - '3000:3000'
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+
+volumes:
+  db-data:

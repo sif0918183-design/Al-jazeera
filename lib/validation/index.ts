@@ -1,0 +1,180 @@
+import { z } from 'zod';
+import { normalizeSudanesePhone } from '../phone';
+
+const arabicOrLatinName = /^[\p{L}\p{M}\s'.-]{3,80}$/u;
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .min(5, 'البريد الإلكتروني مطلوب')
+  .max(120)
+  .email('صيغة البريد الإلكتروني غير صحيحة')
+  .transform((value) => value.toLowerCase());
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .min(9, 'رقم الهاتف مطلوب')
+  .transform((value, ctx) => {
+    const normalized = normalizeSudanesePhone(value);
+    if (!normalized) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'رقم هاتف سوداني غير صحيح (مثال: +249912345678)' });
+      return z.NEVER;
+    }
+    return normalized;
+  });
+
+export const passwordSchema = z
+  .string()
+  .min(10, 'كلمة المرور يجب ألا تقل عن 10 أحرف')
+  .max(128)
+  .regex(/[A-Za-z\u0600-\u06FF]/, 'يجب أن تحتوي على حرف واحد على الأقل')
+  .regex(/\d/, 'يجب أن تحتوي على رقم واحد على الأقل');
+
+export const registerSchema = z
+  .object({
+    fullName: z.string().trim().regex(arabicOrLatinName, 'الاسم الكامل مطلوب (3 أحرف على الأقل)'),
+    email: emailSchema,
+    phone: phoneSchema,
+    password: passwordSchema,
+    confirmPassword: z.string(),
+    nationality: z.string().trim().min(2, 'الجنسية مطلوبة').max(60),
+    birthDate: z.coerce.date().refine((date) => date > new Date('1900-01-01'), 'تاريخ ميلاد غير صحيح'),
+    currentState: z.string().trim().min(2, 'ولاية الإقامة مطلوبة').max(60),
+    originState: z.string().trim().min(2, 'الولاية الأصلية مطلوبة').max(60),
+    profession: z.string().trim().min(2, 'المهنة مطلوبة').max(80),
+    interests: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+    consent: z.literal(true, { errorMap: () => ({ message: 'يجب الموافقة على الخصوصية والشروط' }) }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'كلمتا المرور غير متطابقتين',
+    path: ['confirmPassword'],
+  });
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'كلمة المرور مطلوبة'),
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'رمز التحقق يجب أن يكون 6 أرقام')
+    .optional()
+    .or(z.literal('')),
+});
+
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(20, 'رابط غير صالح'),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'كلمتا المرور غير متطابقتين',
+    path: ['confirmPassword'],
+  });
+
+export const paymentRequestSchema = z.object({
+  tier: z.enum(['ORGANIZED', 'ACTIVE', 'INSTITUTIONAL_SPONSOR']),
+  transferAmount: z.coerce
+    .number({ invalid_type_error: 'المبلغ مطلوب' })
+    .int('المبلغ يجب أن يكون رقماً صحيحاً')
+    .min(100, 'المبلغ غير صحيح')
+    .max(100_000_000),
+  transferDate: z.coerce
+    .date()
+    .refine((date) => date.getTime() <= Date.now() + 86_400_000, 'تاريخ التحويل لا يمكن أن يكون في المستقبل')
+    .refine((date) => date.getTime() > new Date('2024-01-01').getTime(), 'تاريخ التحويل غير صحيح'),
+  referenceNo: z.string().trim().max(40).optional().or(z.literal('')),
+  memberNote: z.string().trim().max(500).optional().or(z.literal('')),
+});
+
+export const identitySchema = z.object({
+  idType: z.enum(['NATIONAL_ID', 'PASSPORT', 'DRIVING_LICENSE', 'OTHER']),
+  fullNameOnId: z.string().trim().regex(arabicOrLatinName, 'الاسم كما في الهوية مطلوب'),
+  consent: z.literal(true, { errorMap: () => ({ message: 'يجب الموافقة على معالجة البيانات' }) }),
+});
+
+export const reviewSchema = z.object({
+  decision: z.enum(['APPROVED', 'REJECTED']),
+  reason: z.string().trim().max(500).optional().or(z.literal('')),
+});
+
+export const volunteerSchema = z.object({
+  committee: z.string().trim().min(2, 'اللجنة مطلوبة').max(60),
+  skills: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+  motivation: z.string().trim().min(20, 'يرجى كتابة 20 حرفاً على الأقل').max(1000),
+});
+
+export const contactSchema = z.object({
+  name: z.string().trim().min(2, 'الاسم مطلوب').max(80),
+  email: emailSchema,
+  subject: z.string().trim().min(3, 'الموضوع مطلوب').max(120),
+  message: z.string().trim().min(10, 'الرسالة قصيرة جداً').max(2000),
+  honeypot: z.string().max(0).optional().or(z.literal('')),
+});
+
+export const profileSchema = z.object({
+  fullName: z.string().trim().regex(arabicOrLatinName, 'الاسم غير صحيح'),
+  phone: phoneSchema,
+  profession: z.string().trim().min(2).max(80),
+  currentState: z.string().trim().min(2).max(60),
+  interests: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+});
+
+export const statementSchema = z.object({
+  statementNo: z.string().trim().min(1).max(30),
+  title: z.string().trim().min(3).max(160),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(120)
+    .regex(/^[\p{L}\p{N}-]+$/u, 'الرابط يجب أن يحتوي حروفاً وأرقاماً وشرطات فقط'),
+  content: z.string().trim().min(20).max(50_000),
+  issuedAt: z.coerce.date(),
+  publishedAt: z.coerce.date().optional().nullable(),
+});
+
+export const newsSchema = z.object({
+  title: z.string().trim().min(3).max(160),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(120)
+    .regex(/^[\p{L}\p{N}-]+$/u, 'الرابط يجب أن يحتوي حروفاً وأرقاماً وشرطات فقط'),
+  excerpt: z.string().trim().min(10).max(300),
+  content: z.string().trim().min(20).max(50_000),
+  type: z.enum(['NEWS', 'PRESS_RELEASE', 'EVENT']),
+  publishedAt: z.coerce.date().optional().nullable(),
+});
+
+export const settingsSchema = z.object({
+  bankName: z.string().trim().min(2).max(80),
+  bankAccountNumber: z.string().trim().min(2).max(60),
+  bankBeneficiary: z.string().trim().min(2).max(120),
+  contactEmail: emailSchema,
+  tagline: z.string().trim().min(2).max(120),
+  slogan: z.string().trim().min(2).max(120),
+  cardShowPhoto: z.boolean().default(false),
+  identityAutoPurgeDays: z.coerce.number().int().min(0).max(3650).default(0),
+});
+
+export const planSchema = z.object({
+  tier: z.enum(['SUPPORTER', 'ORGANIZED', 'ACTIVE', 'INSTITUTIONAL_SPONSOR']),
+  priceSdg: z.coerce.number().int().min(0).max(100_000_000),
+  durationDays: z.coerce.number().int().min(0).max(3650),
+  includesCard: z.boolean().default(false),
+  benefits: z.string().max(1000).default(''),
+});
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+export type PaymentRequestInput = z.infer<typeof paymentRequestSchema>;
+export type IdentityInput = z.infer<typeof identitySchema>;
+export type VolunteerInput = z.infer<typeof volunteerSchema>;
+export type ContactInput = z.infer<typeof contactSchema>;
+export type ProfileInput = z.infer<typeof profileSchema>;
+export type SettingsInput = z.infer<typeof settingsSchema>;

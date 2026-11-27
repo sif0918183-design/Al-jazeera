@@ -1,0 +1,279 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MEMBER
+  MEMBERSHIP_ADMIN
+  FINANCE_ADMIN
+  CONTENT_EDITOR
+  VOLUNTEER_ADMIN
+  SUPER_ADMIN
+}
+
+enum Tier {
+  SUPPORTER
+  ORGANIZED
+  ACTIVE
+  INSTITUTIONAL_SPONSOR
+}
+
+enum AccountStatus {
+  PENDING_EMAIL_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DELETION_REQUESTED
+}
+
+enum ReviewStatus {
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum PaymentStatus {
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum CardStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum EmailTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+model Member {
+  id             String        @id @default(cuid())
+  membershipNo   String        @unique
+  fullName       String
+  email          String        @unique
+  emailVerified  DateTime?
+  phone          String        @unique
+  passwordHash   String
+  nationality    String
+  birthDate      DateTime
+  currentState   String
+  originState    String
+  profession     String
+  interests      String[]
+  role           Role          @default(MEMBER)
+  tier           Tier          @default(SUPPORTER)
+  tierExpiresAt  DateTime?
+  accountStatus  AccountStatus @default(PENDING_EMAIL_VERIFICATION)
+  consentAt      DateTime
+  failedLogins   Int           @default(0)
+  lockedUntil    DateTime?
+  twoFactorSecret String?
+  twoFactorEnabled Boolean      @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  payments      Payment[]
+  verification  IdentityVerification?
+  card          MembershipCard?
+  notifications Notification[]
+  volunteer     VolunteerApplication[]
+  tokens        EmailToken[]
+
+  @@index([accountStatus])
+  @@index([tier])
+}
+
+model MembershipPlan {
+  tier         Tier    @id
+  nameAr       String
+  priceSdg     Int
+  durationDays Int?    @default(30)
+  includesCard Boolean @default(false)
+  benefits     String[]
+  active       Boolean @default(true)
+  sortOrder    Int     @default(0)
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  memberId       String
+  member         Member        @relation(fields: [memberId], references: [id])
+  tier           Tier
+  expectedAmount Int
+  transferAmount Int
+  transferDate   DateTime
+  referenceNo    String?
+  memberNote     String?
+  currency       String        @default("SDG")
+  bankSnapshot   Json
+  receiptKey     String
+  receiptHash    String        @unique
+  status         PaymentStatus @default(UNDER_REVIEW)
+  reviewedById   String?
+  reviewNote     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@index([memberId, status])
+  @@index([status, createdAt])
+}
+
+model IdentityVerification {
+  id           String       @id @default(cuid())
+  memberId     String       @unique
+  member       Member       @relation(fields: [memberId], references: [id])
+  photoKey     String?
+  idDocKey     String?
+  idType       String
+  fullNameOnId String
+  consentAt    DateTime
+  status       ReviewStatus @default(UNDER_REVIEW)
+  rejectReason String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  purgeAfter   DateTime?
+  createdAt    DateTime     @default(now())
+
+  @@index([status])
+}
+
+model MembershipCard {
+  id         String     @id @default(cuid())
+  memberId   String     @unique
+  member     Member     @relation(fields: [memberId], references: [id])
+  cardNumber String     @unique
+  verifyCode String     @unique
+  status     CardStatus @default(ACTIVE)
+  issuedAt   DateTime   @default(now())
+  expiresAt  DateTime
+  pdfKey     String?
+  pngKey     String?
+}
+
+model NewsPost {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  excerpt     String
+  content     String
+  coverImage  String?
+  type        String
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([publishedAt])
+}
+
+model Statement {
+  id          String    @id @default(cuid())
+  statementNo String    @unique
+  title       String
+  slug        String    @unique
+  content     String
+  pdfUrl      String?
+  issuedAt    DateTime
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  location    String
+  startsAt    DateTime
+  endsAt      DateTime?
+  coverImage  String?
+  createdAt   DateTime @default(now())
+
+  @@index([startsAt])
+}
+
+model Page {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  content     String
+  publishedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+model VolunteerApplication {
+  id           String       @id @default(cuid())
+  memberId     String
+  member       Member       @relation(fields: [memberId], references: [id])
+  committee    String
+  skills       String[]
+  motivation   String
+  status       ReviewStatus @default(UNDER_REVIEW)
+  reviewedById String?
+  createdAt    DateTime     @default(now())
+
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actorRole  Role
+  action     String
+  targetType String
+  targetId   String
+  details    Json
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  memberId  String
+  member    Member    @relation(fields: [memberId], references: [id])
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([memberId, readAt])
+}
+
+model EmailToken {
+  id        String         @id @default(cuid())
+  memberId  String
+  member    Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  tokenHash String         @unique
+  type      EmailTokenType
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([memberId, type])
+}
+
+model MembershipCounter {
+  year      Int    @id
+  lastValue Int    @default(0)
+}

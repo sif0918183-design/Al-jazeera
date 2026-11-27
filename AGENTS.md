@@ -1,0 +1,22 @@
+# Project rules — Tahrir Al-Jazira website
+- Next.js App Router + TypeScript (strict) + Tailwind (RTL, logical properties) + Prisma + PostgreSQL.
+- UI text is Arabic and lives in lib/i18n/ar.ts; code/comments in English.
+- Every Server Action/Route Handler: authenticate → authorize (lib/rbac.ts) → check ownership → validate with Zod.
+- Never send passwordHash, file keys, or sensitive fields to client components; use explicit select/DTOs.
+- Sensitive files only via short-lived signed URLs after permission check; log access to AuditLog.
+- Never store or print national ID numbers. Card shows no ID number.
+- Every state change in a prisma.$transaction + AuditLog + Notification.
+- Prices and bank details come from DB (MembershipPlan, SiteSetting), never hardcoded.
+- Do not invent political content; use placeholders marked clearly.
+- Add/maintain tests for each flow; run lint, typecheck, tests before finishing a task.
+
+## Verification commands
+- `npm run typecheck && npm run lint && npm test` — fast gate (no DB needed for unit tests).
+- `npm run build` — production build; must pass before pushing (Vercel builds the same way).
+- Local DB: `npx prisma migrate deploy && npm run db:seed`, then `npm run dev` (port 3000).
+
+## Deploy notes
+- Target host is Vercel; `postinstall` runs `prisma generate`, `build` runs `prisma generate && next build`.
+- Serverless filesystem is read-only: uploads require S3/R2 env vars, otherwise `.data/storage` is used (dev only).
+- Migrations are not applied automatically; run `npx prisma migrate deploy` against the production database.
+

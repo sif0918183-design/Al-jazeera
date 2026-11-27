@@ -1,0 +1,89 @@
+import { Resend } from 'resend';
+import { env, flags } from '@/lib/env';
+import { site } from '@/lib/i18n/ar';
+
+type Mail = { to: string; subject: string; html: string; text?: string };
+
+let client: Resend | null = null;
+
+function resend(): Resend {
+  if (!client) client = new Resend(env.resendApiKey);
+  return client;
+}
+
+async function send({ to, subject, html, text }: Mail): Promise<void> {
+  if (!flags.email) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.info(`[email:dev] to=${to} subject=${subject}`);
+      if (text) console.info(`[email:dev] body: ${text}`);
+    }
+    return;
+  }
+  try {
+    await resend().emails.send({ from: env.emailFrom, to, subject, html, text });
+  } catch (error) {
+    console.error('[email] delivery failed', (error as Error).message);
+  }
+}
+
+function layout(title: string, body: string): string {
+  return `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#F8F6F0;padding:32px">
+    <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;padding:32px;border-top:4px solid #0F5132">
+      <h1 style="font-size:20px;color:#0B0F0D;margin:0 0 16px">${title}</h1>
+      <div style="font-size:15px;line-height:1.9;color:#22302A">${body}</div>
+      <hr style="border:none;border-top:1px solid #EFEBE1;margin:24px 0" />
+      <p style="font-size:12px;color:#4A5750;margin:0">${site.name} — ${site.tagline}</p>
+    </div>
+  </div>`;
+}
+
+export async function sendVerificationEmail(to: string, name: string, token: string): Promise<void> {
+  const link = `${env.appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+  await send({
+    to,
+    subject: 'تأكيد بريدك الإلكتروني — حركة تحرير الجزيرة',
+    html: layout(
+      'تأكيد البريد الإلكتروني',
+      `<p>مرحباً ${name}،</p><p>لتأكيد بريدك الإلكتروني وتفعيل عضويتك الأساسية اضغط الرابط التالي:</p>
+       <p><a href="${link}" style="display:inline-block;background:#0F5132;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none">تأكيد البريد</a></p>
+       <p style="font-size:12px;color:#4A5750">ينتهي الرابط خلال 24 ساعة. إن لم تطلب هذا التسجيل تجاهل الرسالة.</p>`,
+    ),
+    text: `تأكيد البريد: ${link}`,
+  });
+}
+
+export async function sendPasswordResetEmail(to: string, name: string, token: string): Promise<void> {
+  const link = `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
+  await send({
+    to,
+    subject: 'إعادة تعيين كلمة المرور — حركة تحرير الجزيرة',
+    html: layout(
+      'إعادة تعيين كلمة المرور',
+      `<p>مرحباً ${name}،</p><p>طلبت إعادة تعيين كلمة المرور. اضغط الرابط التالي:</p>
+       <p><a href="${link}" style="display:inline-block;background:#0F5132;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none">إعادة التعيين</a></p>
+       <p style="font-size:12px;color:#4A5750">ينتهي الرابط خلال ساعة واحدة.</p>`,
+    ),
+    text: `إعادة تعيين كلمة المرور: ${link}`,
+  });
+}
+
+export async function sendMembershipUpdate(to: string, name: string, title: string, body: string): Promise<void> {
+  await send({ to, subject: `${title} — حركة تحرير الجزيرة`, html: layout(title, `<p>مرحباً ${name}،</p><p>${body}</p>`) });
+}
+
+export async function sendContactMessage(input: {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}): Promise<void> {
+  if (!flags.email) {
+    console.info('[email:dev] contact message', input.subject);
+    return;
+  }
+  await send({
+    to: env.emailFrom.replace(/.*<(.+)>.*/, '$1'),
+    subject: `رسالة من الموقع: ${input.subject}`,
+    html: layout('رسالة جديدة من نموذج الاتصال', `<p>من: ${input.name} (${input.email})</p><p>${input.message}</p>`),
+  });
+}

@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --header-height: 4.5rem;
+  }
+
+  * {
+    @apply border-ink-100;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading font-bold leading-tight tracking-tight text-ink;
+  }
+
+  ::selection {
+    @apply bg-accent-200 text-ink;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-400 ring-offset-2 ring-offset-surface;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .prose-ar {
+    @apply text-[1.0625rem] leading-[2.1] text-ink-700;
+  }
+
+  .prose-ar p {
+    @apply mb-5;
+  }
+
+  .prose-ar h2 {
+    @apply mb-3 mt-8 text-2xl;
+  }
+
+  .prose-ar h3 {
+    @apply mb-2 mt-6 text-xl;
+  }
+
+  .prose-ar ul {
+    @apply mb-5 list-disc space-y-2 ps-6;
+  }
+
+  .prose-ar ol {
+    @apply mb-5 list-decimal space-y-2 ps-6;
+  }
+
+  .prose-ar blockquote {
+    @apply my-6 border-s-4 border-accent-300 bg-surface-muted/60 px-5 py-3 text-ink-700;
+  }
+
+  .prose-ar a {
+    @apply text-primary-500 underline decoration-accent-300 decoration-2 underline-offset-4 hover:text-primary-600;
+  }
+
+  .pattern-lines {
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(200, 162, 74, 0.14) 0px,
+      rgba(200, 162, 74, 0.14) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+  }
+
+  .hairline {
+    @apply h-px w-16 bg-accent-400;
+  }
+}

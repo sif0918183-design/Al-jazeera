@@ -1,0 +1,51 @@
+import crypto from 'node:crypto';
+import { env } from './env';
+
+const ENC_PREFIX = Buffer.from('TJENC1');
+
+function encryptionKey(): Buffer | null {
+  if (!env.fileEncryptionKey) return null;
+  const raw = env.fileEncryptionKey;
+  const buffer = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64');
+  return buffer.length === 32 ? buffer : null;
+}
+
+/** Fails closed: storing a sensitive document unencrypted is never acceptable. */
+export function encryptBuffer(plain: Buffer): Buffer {
+  const key = encryptionKey();
+  if (!key) throw new Error('FILE_ENCRYPTION_UNAVAILABLE');
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ciphertext = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return Buffer.concat([ENC_PREFIX, iv, cipher.getAuthTag(), ciphertext]);
+}
+
+export function decryptBuffer(stored: Buffer): Buffer {
+  if (!stored.subarray(0, ENC_PREFIX.length).equals(ENC_PREFIX)) return stored;
+  const key = encryptionKey();
+  if (!key) throw new Error('FILE_ENCRYPTION_KEY is required to read encrypted files');
+  const iv = stored.subarray(ENC_PREFIX.length, ENC_PREFIX.length + 12);
+  const tag = stored.subarray(ENC_PREFIX.length + 12, ENC_PREFIX.length + 28);
+  const ciphertext = stored.subarray(ENC_PREFIX.length + 28);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+}
+
+export function sha256(buffer: Buffer): string {
+  return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+
+export function randomToken(bytes = 32): string {
+  return crypto.randomBytes(bytes).toString('base64url');
+}
+
+export function hmac(value: string, secret: string): string {
+  return crypto.createHmac('sha256', secret).update(value).digest('base64url');
+}
+
+export function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}

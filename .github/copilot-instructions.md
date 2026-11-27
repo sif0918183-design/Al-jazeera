@@ -1,0 +1,11 @@
+# Project rules — Tahrir Al-Jazira website
+- Next.js App Router + TypeScript (strict) + Tailwind (RTL, logical properties) + Prisma + PostgreSQL.
+- UI text is Arabic and lives in lib/i18n/ar.ts; code/comments in English.
+- Every Server Action/Route Handler: authenticate → authorize (lib/rbac.ts) → check ownership → validate with Zod.
+- Never send passwordHash, file keys, or sensitive fields to client components; use explicit select/DTOs.
+- Sensitive files only via short-lived signed URLs after permission check; log access to AuditLog.
+- Never store or print national ID numbers. Card shows no ID number.
+- Every state change in a prisma.$transaction + AuditLog + Notification.
+- Prices and bank details come from DB (MembershipPlan, SiteSetting), never hardcoded.
+- Do not invent political content; use placeholders marked clearly.
+- Add/maintain tests for each flow; run lint, typecheck, tests before finishing a task.

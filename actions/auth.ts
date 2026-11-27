@@ -1,0 +1,266 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
+import { AuthError } from 'next-auth';
+import { hash, verify } from '@node-rs/argon2';
+import { authenticator } from 'otplib';
+import { prisma } from '@/lib/db';
+import { flags } from '@/lib/env';
+import { signIn, signOut } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/session';
+import { recordAudit, requestMeta } from '@/lib/audit';
+import { rateLimit } from '@/lib/rate-limit';
+import { consumeEmailToken, issueEmailToken } from '@/server/services/auth-tokens';
+import { nextMembershipNumber } from '@/server/services/membership';
+import { sendPasswordResetEmail, sendVerificationEmail } from '@/server/services/email';
+import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '@/lib/validation';
+import { ui } from '@/lib/i18n/ar';
+import type { ActionState } from './types';
+
+const ARGON_OPTIONS = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
+
+authenticator.options = { window: 1 };
+
+export async function registerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!flags.database) return { ok: false, message: ui.errors.dbUnavailable };
+
+  const meta = requestMeta(await headers());
+  const limit = await rateLimit(`register:${meta.ip ?? 'unknown'}`, 5, 3600);
+  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+
+  const interests = formData.getAll('interests').filter((value): value is string => typeof value === 'string');
+  const parsed = registerSchema.safeParse({
+    fullName: formData.get('fullName'),
+    email: formData.get('email'),
+    phone: formData.get('phone'),
+    password: formData.get('password'),
+    confirmPassword: formData.get('confirmPassword'),
+    nationality: formData.get('nationality'),
+    birthDate: formData.get('birthDate'),
+    currentState: formData.get('currentState'),
+    originState: formData.get('originState'),
+    profession: formData.get('profession'),
+    interests,
+    consent: formData.get('consent') === 'on',
+  });
+
+  if (!parsed.success) {
+    return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
+  }
+
+  const data = parsed.data;
+  const existing = await prisma.member.findFirst({
+    where: { OR: [{ email: data.email }, { phone: data.phone }] },
+    select: { email: true, phone: true },
+  });
+  if (existing) {
+    return {
+      ok: false,
+      message: 'يوجد حساب مسجّل بهذا البريد أو رقم الهاتف.',
+      errors: existing.email === data.email ? { email: ['البريد مستخدم مسبقاً'] } : { phone: ['الهاتف مستخدم مسبقاً'] },
+    };
+  }
+
+  const passwordHash = await hash(data.password, ARGON_OPTIONS);
+
+  const member = await prisma.$transaction(async (tx) => {
+    const membershipNo = await nextMembershipNumber(tx);
+    return tx.member.create({
+      data: {
+        membershipNo,
+        fullName: data.fullName,
+        email: data.email,
+        phone: data.phone,
+        passwordHash,
+        nationality: data.nationality,
+        birthDate: data.birthDate,
+        currentState: data.currentState,
+        originState: data.originState,
+        profession: data.profession,
+        interests: data.interests,
+        consentAt: new Date(),
+        accountStatus: 'PENDING_EMAIL_VERIFICATION',
+        tier: 'SUPPORTER',
+      },
+    });
+  });
+
+  const token = await issueEmailToken(member.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
+  await sendVerificationEmail(member.email, member.fullName, token);
+  await recordAudit({
+    actorId: member.id,
+    actorRole: 'MEMBER',
+    action: 'MEMBER_REGISTERED',
+    targetType: 'Member',
+    targetId: member.id,
+    details: { membershipNo: member.membershipNo },
+    ...meta,
+  });
+
+  redirect('/verify-email?sent=1');
+}
+
+export async function loginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!flags.database) return { ok: false, message: ui.errors.dbUnavailable };
+
+  const parsed = loginSchema.safeParse({
+    email: formData.get('email'),
+    password: formData.get('password'),
+    token: formData.get('token') ?? '',
+  });
+  if (!parsed.success) {
+    return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
+  }
+
+  const meta = requestMeta(await headers());
+  const limit = await rateLimit(`login:${meta.ip ?? 'unknown'}:${parsed.data.email}`, 10, 300);
+  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+
+  const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
+  if (!member) return { ok: false, message: ui.errors.invalidCredentials };
+  if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
+  if (member.accountStatus === 'PENDING_EMAIL_VERIFICATION') return { ok: false, message: ui.errors.emailNotVerified };
+  if (member.accountStatus !== 'ACTIVE') return { ok: false, message: ui.errors.accountSuspended };
+  if (member.role !== 'MEMBER' && member.twoFactorEnabled && !parsed.data.token) {
+    return { ok: false, message: ui.errors.twoFactorRequired, errors: { token: ['رمز التحقق مطلوب'] } };
+  }
+
+  const valid = await verify(member.passwordHash, parsed.data.password).catch(() => false);
+  if (!valid) {
+    const failedLogins = member.failedLogins + 1;
+    await prisma.member.update({
+      where: { id: member.id },
+      data: {
+        failedLogins,
+        lockedUntil: failedLogins >= 5 ? new Date(Date.now() + 15 * 60_000) : null,
+      },
+    });
+    return { ok: false, message: ui.errors.invalidCredentials };
+  }
+
+  try {
+    await signIn('credentials', {
+      email: parsed.data.email,
+      password: parsed.data.password,
+      token: parsed.data.token ?? '',
+      redirect: false,
+    });
+  } catch (error) {
+    if (error instanceof AuthError) return { ok: false, message: ui.errors.invalidCredentials };
+    throw error;
+  }
+
+  const next = String(formData.get('next') ?? '');
+  redirect(next.startsWith('/') ? next : '/dashboard');
+}
+
+export async function logoutAction(): Promise<void> {
+  await signOut({ redirectTo: '/' });
+}
+
+export async function requestPasswordResetAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!flags.database) return { ok: false, message: ui.errors.dbUnavailable };
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get('email') });
+  if (!parsed.success) {
+    return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
+  }
+
+  const meta = requestMeta(await headers());
+  const limit = await rateLimit(`reset:${meta.ip ?? 'unknown'}`, 5, 3600);
+  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+
+  const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
+  if (member) {
+    const token = await issueEmailToken(member.id, 'PASSWORD_RESET', 60 * 60 * 1000);
+    await sendPasswordResetEmail(member.email, member.fullName, token);
+  }
+  return { ok: true, message: ui.auth.resetSent };
+}
+
+export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!flags.database) return { ok: false, message: ui.errors.dbUnavailable };
+  const parsed = resetPasswordSchema.safeParse({
+    token: formData.get('token'),
+    password: formData.get('password'),
+    confirmPassword: formData.get('confirmPassword'),
+  });
+  if (!parsed.success) {
+    return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
+  }
+
+  const memberId = await consumeEmailToken(parsed.data.token, 'PASSWORD_RESET');
+  if (!memberId) return { ok: false, message: 'رابط إعادة التعيين غير صالح أو منتهي.' };
+
+  const passwordHash = await hash(parsed.data.password, ARGON_OPTIONS);
+  await prisma.member.update({
+    where: { id: memberId },
+    data: { passwordHash, failedLogins: 0, lockedUntil: null },
+  });
+  await recordAudit({
+    actorId: memberId,
+    actorRole: 'MEMBER',
+    action: 'PASSWORD_RESET',
+    targetType: 'Member',
+    targetId: memberId,
+    details: {},
+  });
+
+  return { ok: true, message: 'تم تعيين كلمة المرور. يمكنك تسجيل الدخول الآن.' };
+}
+
+export async function enableTwoFactorAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: ui.errors.unauthorized };
+
+  const secret = String(formData.get('secret') ?? '');
+  const code = String(formData.get('code') ?? '').trim();
+  if (!secret || !/^\d{6}$/.test(code)) return { ok: false, message: 'أدخل رمزاً صحيحاً من 6 أرقام.' };
+  if (!authenticator.check(code, secret)) return { ok: false, message: ui.errors.twoFactorInvalid };
+
+  await prisma.member.update({ where: { id: user.id }, data: { twoFactorSecret: secret, twoFactorEnabled: true } });
+  await recordAudit({
+    actorId: user.id,
+    actorRole: user.role,
+    action: 'TWO_FACTOR_ENABLED',
+    targetType: 'Member',
+    targetId: user.id,
+    details: {},
+  });
+  revalidatePath('/dashboard/security');
+  return { ok: true, message: 'تم تفعيل المصادقة الثنائية. أعد تسجيل الدخول لتطبيقها على جلستك.' };
+}
+
+export async function disableTwoFactorAction(): Promise<void> {
+  const user = await getCurrentUser();
+  if (!user) return;
+  await prisma.member.update({ where: { id: user.id }, data: { twoFactorEnabled: false, twoFactorSecret: null } });
+  await recordAudit({
+    actorId: user.id,
+    actorRole: user.role,
+    action: 'TWO_FACTOR_DISABLED',
+    targetType: 'Member',
+    targetId: user.id,
+    details: {},
+  });
+  redirect('/dashboard/security');
+}
+
+export async function resendVerificationAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!flags.database) return { ok: false, message: ui.errors.dbUnavailable };
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get('email') });
+  if (!parsed.success) {
+    return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
+  }
+  const meta = requestMeta(await headers());
+  const limit = await rateLimit(`verify-resend:${meta.ip ?? 'unknown'}`, 5, 3600);
+  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+
+  const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
+  if (member && member.accountStatus === 'PENDING_EMAIL_VERIFICATION') {
+    const token = await issueEmailToken(member.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
+    await sendVerificationEmail(member.email, member.fullName, token);
+  }
+  return { ok: true, message: 'إذا كان البريد بحاجة إلى تأكيد فسيصلك رابط جديد.' };
+}
