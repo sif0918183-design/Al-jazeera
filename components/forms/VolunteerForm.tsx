@@ -6,12 +6,13 @@ import type { ActionState } from '@/actions/types';
 import { Alert } from '@/components/ui/Alert';
 import { Field, Input, Textarea } from '@/components/ui/Field';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { PersistentForm } from './PersistentForm';
 
 export function VolunteerForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(applyVolunteerAction, null);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <PersistentForm action={formAction} state={state} className="space-y-4">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
 
       <Field label="اللجنة المفضّلة" htmlFor="committee" required hint="مثال: اللجنة الإعلامية" error={state?.errors?.committee}>
@@ -27,6 +28,6 @@ export function VolunteerForm() {
       </Field>
 
       <SubmitButton pendingLabel="جارٍ الإرسال…">إرسال طلب التطوع</SubmitButton>
-    </form>
+    </PersistentForm>
   );
 }

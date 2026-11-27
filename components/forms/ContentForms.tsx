@@ -6,6 +6,7 @@ import type { ActionState } from '@/actions/types';
 import { Alert } from '@/components/ui/Alert';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { PersistentForm } from './PersistentForm';
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -15,7 +16,7 @@ export function StatementForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(saveStatementAction, null);
 
   return (
-    <form action={formAction} className="space-y-3">
+    <PersistentForm action={formAction} state={state} className="space-y-3">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="رقم البيان" htmlFor="statementNo" required error={state?.errors?.statementNo}>
@@ -35,7 +36,7 @@ export function StatementForm() {
         <Textarea id="statement-content" name="content" className="min-h-40" required />
       </Field>
       <SubmitButton pendingLabel="جارٍ الحفظ…">نشر البيان</SubmitButton>
-    </form>
+    </PersistentForm>
   );
 }
 
@@ -43,7 +44,7 @@ export function NewsForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(saveNewsAction, null);
 
   return (
-    <form action={formAction} className="space-y-3">
+    <PersistentForm action={formAction} state={state} className="space-y-3">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
       <Field label="العنوان" htmlFor="news-title" required error={state?.errors?.title}>
         <Input id="news-title" name="title" required />
@@ -66,6 +67,6 @@ export function NewsForm() {
         <Textarea id="news-content" name="content" className="min-h-40" required />
       </Field>
       <SubmitButton pendingLabel="جارٍ الحفظ…">نشر الخبر</SubmitButton>
-    </form>
+    </PersistentForm>
   );
 }

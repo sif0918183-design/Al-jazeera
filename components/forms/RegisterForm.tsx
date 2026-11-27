@@ -11,6 +11,7 @@ import { SubmitButton } from '@/components/ui/SubmitButton';
 import { Alert } from '@/components/ui/Alert';
 import { ui } from '@/lib/i18n/ar';
 import { cn } from '@/lib/utils';
+import { PersistentForm } from './PersistentForm';
 
 type FormValues = {
   fullName: string;
@@ -53,7 +54,7 @@ export function RegisterForm() {
     errors[name]?.message ?? state?.errors?.[name]?.[0];
 
   return (
-    <form action={formAction} className="space-y-6">
+    <PersistentForm action={formAction} state={state} className="space-y-6">
       <ol className="flex items-center gap-2 text-xs font-semibold">
         {steps.map((label, index) => (
           <li key={label} className="flex flex-1 items-center gap-2">
@@ -261,6 +262,6 @@ export function RegisterForm() {
           <SubmitButton pendingLabel="جارٍ إنشاء الحساب…">إنشاء الحساب</SubmitButton>
         )}
       </div>
-    </form>
+    </PersistentForm>
   );
 }

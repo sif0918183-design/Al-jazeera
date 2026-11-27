@@ -1,21 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import { useActionState } from 'react';
+import { KeyRound } from 'lucide-react';
 import { loginAction, requestPasswordResetAction, resetPasswordAction } from '@/actions/auth';
 import type { ActionState } from '@/actions/types';
 import { Alert } from '@/components/ui/Alert';
 import { Field, Input } from '@/components/ui/Field';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { ui } from '@/lib/i18n/ar';
+import { PersistentForm } from './PersistentForm';
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, formAction] = useActionState<ActionState, FormData>(loginAction, null);
-  const [showTwoFactor, setShowTwoFactor] = useState(false);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <PersistentForm action={formAction} state={state} className="space-y-5">
       {state && !state.ok && state.message ? <Alert tone="error">{state.message}</Alert> : null}
       {next ? <input type="hidden" name="next" value={next} /> : null}
 
@@ -26,20 +26,9 @@ export function LoginForm({ next }: { next?: string }) {
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </Field>
 
-      {showTwoFactor ? (
-        <Field label={ui.auth.twoFactor} htmlFor="token" hint={ui.auth.twoFactorHint} error={state?.errors?.token}>
-          <Input id="token" name="token" inputMode="numeric" dir="ltr" maxLength={6} placeholder="000000" autoComplete="one-time-code" />
-        </Field>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowTwoFactor(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-500 hover:text-primary-600"
-        >
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-          لدي رمز تحقق ثنائي
-        </button>
-      )}
+      <Field label={ui.auth.twoFactor} htmlFor="token" hint={ui.auth.twoFactorHint} error={state?.errors?.token}>
+        <Input id="token" name="token" inputMode="numeric" dir="ltr" maxLength={6} placeholder="000000" autoComplete="one-time-code" />
+      </Field>
 
       <div className="flex items-center justify-between gap-3">
         <Link href="/forgot-password" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:text-primary-700">
@@ -55,7 +44,7 @@ export function LoginForm({ next }: { next?: string }) {
           {ui.common.register}
         </Link>
       </p>
-    </form>
+    </PersistentForm>
   );
 }
 
@@ -63,7 +52,7 @@ export function ForgotPasswordForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(requestPasswordResetAction, null);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <PersistentForm action={formAction} state={state} className="space-y-5">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
       <Field label={ui.auth.email} htmlFor="email" required error={state?.errors?.email}>
         <Input id="email" name="email" type="email" dir="ltr" autoComplete="email" required />
@@ -76,7 +65,7 @@ export function ForgotPasswordForm() {
           العودة لتسجيل الدخول
         </Link>
       </p>
-    </form>
+    </PersistentForm>
   );
 }
 
@@ -84,7 +73,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   const [state, formAction] = useActionState<ActionState, FormData>(resetPasswordAction, null);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <PersistentForm action={formAction} state={state} className="space-y-5">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
       <input type="hidden" name="token" value={token} />
       <Field label={ui.auth.newPassword} htmlFor="password" required error={state?.errors?.password}>
@@ -103,6 +92,6 @@ export function ResetPasswordForm({ token }: { token: string }) {
           </Link>
         </p>
       ) : null}
-    </form>
+    </PersistentForm>
   );
 }

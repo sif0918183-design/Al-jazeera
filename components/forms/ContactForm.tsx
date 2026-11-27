@@ -6,12 +6,13 @@ import type { ActionState } from '@/actions/types';
 import { Alert } from '@/components/ui/Alert';
 import { Field, Input, Textarea } from '@/components/ui/Field';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { PersistentForm } from './PersistentForm';
 
 export function ContactForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(contactAction, null);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <PersistentForm action={formAction} state={state} className="space-y-4">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -34,6 +35,6 @@ export function ContactForm() {
       </div>
 
       <SubmitButton pendingLabel="جارٍ الإرسال…">إرسال الرسالة</SubmitButton>
-    </form>
+    </PersistentForm>
   );
 }

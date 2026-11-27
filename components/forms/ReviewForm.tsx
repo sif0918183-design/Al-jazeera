@@ -5,6 +5,7 @@ import { Check, X } from 'lucide-react';
 import type { ActionState } from '@/actions/types';
 import { Alert } from '@/components/ui/Alert';
 import { Textarea } from '@/components/ui/Field';
+import { PersistentForm } from './PersistentForm';
 
 type ReviewAction = (state: ActionState, formData: FormData) => Promise<ActionState>;
 
@@ -24,7 +25,7 @@ export function ReviewForm({
   const [state, formAction] = useActionState<ActionState, FormData>(action, null);
 
   return (
-    <form action={formAction} className={compact ? 'space-y-2' : 'space-y-3'}>
+    <PersistentForm action={formAction} state={state} className={compact ? 'space-y-2' : 'space-y-3'}>
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
       <input type="hidden" name={idName} value={id} />
       <Textarea
@@ -53,6 +54,6 @@ export function ReviewForm({
           رفض
         </button>
       </div>
-    </form>
+    </PersistentForm>
   );
 }

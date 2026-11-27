@@ -9,13 +9,14 @@ import { FileInput } from '@/components/ui/FileInput';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { formatSdg } from '@/lib/utils';
 import type { PlanView } from '@/server/services/content';
+import { PersistentForm } from './PersistentForm';
 
 export function PaymentForm({ plans }: { plans: PlanView[] }) {
   const [state, formAction] = useActionState<ActionState, FormData>(submitPaymentAction, null);
   const paidPlans = plans.filter((plan) => plan.priceSdg > 0);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <PersistentForm action={formAction} state={state} className="space-y-4">
       {state && !state.ok && state.message ? <Alert tone="error">{state.message}</Alert> : null}
 
       <Field label="الفئة المطلوبة" htmlFor="tier" required error={state?.errors?.tier}>
@@ -61,6 +62,6 @@ export function PaymentForm({ plans }: { plans: PlanView[] }) {
       <p className="text-xs leading-6 text-ink-500">
         يُحفظ الإشعار في حاوية خاصة مشفّرة، ويُسجَّل كل وصول إليه في سجل التدقيق. لا تشارك بياناتك مع أي طرف آخر.
       </p>
-    </form>
+    </PersistentForm>
   );
 }

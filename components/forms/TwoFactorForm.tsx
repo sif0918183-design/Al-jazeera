@@ -7,12 +7,13 @@ import type { ActionState } from '@/actions/types';
 import { Alert } from '@/components/ui/Alert';
 import { Field, Input } from '@/components/ui/Field';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { PersistentForm } from './PersistentForm';
 
 export function TwoFactorForm({ secret, qrCode }: { secret: string; qrCode: string }) {
   const [state, formAction] = useActionState<ActionState, FormData>(enableTwoFactorAction, null);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <PersistentForm action={formAction} state={state} className="space-y-4">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
       <input type="hidden" name="secret" value={secret} />
 
@@ -35,6 +36,6 @@ export function TwoFactorForm({ secret, qrCode }: { secret: string; qrCode: stri
       </Field>
 
       <SubmitButton pendingLabel="جارٍ التفعيل…">تفعيل المصادقة الثنائية</SubmitButton>
-    </form>
+    </PersistentForm>
   );
 }

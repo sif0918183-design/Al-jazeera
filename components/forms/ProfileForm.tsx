@@ -6,6 +6,7 @@ import type { ActionState } from '@/actions/types';
 import { Alert } from '@/components/ui/Alert';
 import { Field, Input } from '@/components/ui/Field';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { PersistentForm } from './PersistentForm';
 
 export function ProfileForm({
   member,
@@ -15,7 +16,7 @@ export function ProfileForm({
   const [state, formAction] = useActionState<ActionState, FormData>(updateProfileAction, null);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <PersistentForm action={formAction} state={state} className="space-y-4">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
 
       <Field label="الاسم الكامل" htmlFor="fullName" required error={state?.errors?.fullName}>
@@ -37,6 +38,6 @@ export function ProfileForm({
       </Field>
 
       <SubmitButton pendingLabel="جارٍ الحفظ…">حفظ التعديلات</SubmitButton>
-    </form>
+    </PersistentForm>
   );
 }

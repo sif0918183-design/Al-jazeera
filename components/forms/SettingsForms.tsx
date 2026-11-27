@@ -7,12 +7,13 @@ import { Alert } from '@/components/ui/Alert';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/Field';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { tiers } from '@/lib/i18n/ar';
+import { PersistentForm } from './PersistentForm';
 
 export function SettingsForm({ settings }: { settings: Record<string, string> }) {
   const [state, formAction] = useActionState<ActionState, FormData>(updateSettingsAction, null);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <PersistentForm action={formAction} state={state} className="space-y-4">
       {state?.message ? <Alert tone={state.ok ? 'success' : 'error'}>{state.message}</Alert> : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -53,7 +54,7 @@ export function SettingsForm({ settings }: { settings: Record<string, string> })
       />
 
       <SubmitButton pendingLabel="جارٍ الحفظ…">حفظ الإعدادات</SubmitButton>
-    </form>
+    </PersistentForm>
   );
 }
 
@@ -65,7 +66,7 @@ export function PlanForm({
   const [state, formAction] = useActionState<ActionState, FormData>(updatePlanAction, null);
 
   return (
-    <form action={formAction} className="space-y-3 rounded-xl border border-ink-100 p-4">
+    <PersistentForm action={formAction} state={state} className="space-y-3 rounded-xl border border-ink-100 p-4">
       <input type="hidden" name="tier" value={plan.tier} />
       <div className="flex items-center justify-between">
         <p className="font-heading font-bold text-ink">{tiers[plan.tier] ?? plan.nameAr}</p>
@@ -90,6 +91,6 @@ export function PlanForm({
       <SubmitButton variant="outline" pendingLabel="جارٍ الحفظ…">
         حفظ الفئة
       </SubmitButton>
-    </form>
+    </PersistentForm>
   );
 }

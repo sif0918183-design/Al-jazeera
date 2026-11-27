@@ -7,12 +7,13 @@ import { Alert } from '@/components/ui/Alert';
 import { Checkbox, Field, Input, Select } from '@/components/ui/Field';
 import { FileInput } from '@/components/ui/FileInput';
 import { SubmitButton } from '@/components/ui/SubmitButton';
+import { PersistentForm } from './PersistentForm';
 
 export function IdentityForm() {
   const [state, formAction] = useActionState<ActionState, FormData>(submitIdentityAction, null);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <PersistentForm action={formAction} state={state} className="space-y-4">
       {state && !state.ok && state.message ? <Alert tone="error">{state.message}</Alert> : null}
 
       <Field label="نوع إثبات الشخصية" htmlFor="idType" required error={state?.errors?.idType}>
@@ -55,6 +56,6 @@ export function IdentityForm() {
       <p className="text-xs leading-6 text-ink-500">
         تُزال بيانات EXIF (بما فيها الموقع الجغرافي) من الصور قبل التخزين، وتُشفَّر الملفات، ولا تُعرض في أي صفحة عامة.
       </p>
-    </form>
+    </PersistentForm>
   );
 }
