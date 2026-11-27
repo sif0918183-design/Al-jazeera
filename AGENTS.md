@@ -9,6 +9,8 @@
 - Prices and bank details come from DB (MembershipPlan, SiteSetting), never hardcoded.
 - Do not invent political content; use placeholders marked clearly.
 - Add/maintain tests for each flow; run lint, typecheck, tests before finishing a task.
+- Client forms with a server action use `components/forms/PersistentForm` (not a bare `<form action>`), so a failed submission keeps what the member typed. React 19 clears the form after every action; do not remove the wrapper.
+- Every admin route under `app/admin/*` is reachable from the sidebar — a link without a page is a bug.
 
 ## Verification commands
 - `npm run typecheck && npm run lint && npm test` — fast gate (no DB needed for unit tests).
