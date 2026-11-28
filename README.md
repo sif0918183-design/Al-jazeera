@@ -52,7 +52,8 @@ npm run dev                    # http://localhost:3000
 
 | المتغير | إلزامي | الوصف |
 | --- | --- | --- |
-| `DATABASE_URL` | نعم | اتصال PostgreSQL (يفضّل `?sslmode=require` في الإنتاج) |
+| `DATABASE_URL` | نعم | اتصال PostgreSQL للتطبيق (يفضّل `?sslmode=require` في الإنتاج؛ على Supabase استخدم منفذ التجميع 6543 مع `&pgbouncer=true`) |
+| `DIRECT_URL` | نعم | اتصال مباشر غير مجمَّع تستخدمه الترحيلات (`prisma migrate`)؛ على Supabase منفذ الجلسة 5432 |
 | `AUTH_SECRET` | نعم | سرّ الجلسات — `openssl rand -base64 32` |
 | `AUTH_URL` | نعم | عنوان الموقع كما يراه المتصفح |
 | `APP_URL` | نعم | العنوان العام المستخدم في روابط التحقق وQR والبريد |
@@ -76,6 +77,13 @@ npm run dev                    # http://localhost:3000
 6. **النشر:** اضغط *Deploy*. بعد أول نشر تحقق من `/api/health`.
 7. **النطاق والشعار:** أضف النطاق من *Settings → Domains*، ثم استبدل ملفات `public/brand/` بالشعار عالي الجودة عند توفره، وأعد النشر.
 8. **حماية النشر (Preview):** إن كانت *Deployment Protection* مفعّلة فلن تعمل روابط المعاينة إلا بعضوية الفريق؛ لاختبار آلي أضف *Protection Bypass for Automation*.
+
+### إن كانت قاعدة البيانات على Supabase
+
+- من لوحة Supabase: *Connect* → انسخ سلسلة **Transaction pooler** للمنفذ `6543` واستخدمها في `DATABASE_URL` مع إضافة `&pgbouncer=true`، وسلسلة **Session pooler** للمنفذ `5432` في `DIRECT_URL` (يستخدمها `prisma migrate` فقط).
+- إن لم يعمل الاتصال برسالة `tenant/user … not found` فالمنطقة في اسم المضيف غير مطابقة: انسخ المضيف حرفياً من لوحة Supabase (مثلاً `aws-1-eu-west-1.pooler.supabase.com` بدل `aws-0-…`).
+- كلمة المرور في السلسلة يجب أن تكون مُرمَّزة: `@` → `%40` و`#` → `%23` و`/` → `%2F`.
+- الترحيلات تُنفَّذ محلياً بـ `DIRECT_URL`، والتطبيق على Vercel يستخدم `DATABASE_URL` المجمَّعة.
 
 > لا يوجد cron مطلوب: حالة البطاقة «منتهية» تُحسب وقت القراءة من تاريخ الانتهاء، والتجديد يرفع إشعار دفع جديداً دون إعادة التحقق من الهوية.
 

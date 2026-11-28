@@ -27,6 +27,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tahrir_aljazira
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/tahrir_aljazira
       AUTH_SECRET: ci-only-secret-value-not-used-in-production
       AUTH_URL: http://localhost:3000
       APP_URL: http://localhost:3000
