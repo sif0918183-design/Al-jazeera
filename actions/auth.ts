@@ -260,7 +260,10 @@ export async function resendVerificationAction(_prev: ActionState, formData: For
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
   if (member && member.accountStatus === 'PENDING_EMAIL_VERIFICATION') {
     const token = await issueEmailToken(member.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
-    await sendVerificationEmail(member.email, member.fullName, token);
+    const delivered = await sendVerificationEmail(member.email, member.fullName, token);
+    if (!delivered) {
+      return { ok: false, message: 'تعذّر إرسال رسالة التحقق: خدمة البريد غير مهيأة على هذا النشر. يرجى التواصل مع إدارة الموقع.' };
+    }
   }
   return { ok: true, message: 'إذا كان البريد بحاجة إلى تأكيد فسيصلك رابط جديد.' };
 }

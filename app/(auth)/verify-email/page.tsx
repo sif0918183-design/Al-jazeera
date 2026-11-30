@@ -79,6 +79,12 @@ export default async function VerifyEmailPage({
           ? 'أرسلنا رابط التحقق إلى بريدك الإلكتروني. افتح الرسالة واضغط الرابط لتفعيل العضوية.'
           : 'أدخل بريدك الإلكتروني لإعادة إرسال رابط التحقق.'}
       </p>
+      {flags.email ? null : (
+        <Alert tone="warning" className="mt-4">
+          خدمة البريد الإلكتروني غير مهيأة على هذا النشر، لذلك لا تُرسل رسائل التحقق. يرجى التواصل مع إدارة
+          الموقع لتفعيل حسابك.
+        </Alert>
+      )}
       <ResendVerificationForm />
       <p className="mt-6 text-center text-sm text-ink-500">
         <Link href="/login" className="font-semibold text-primary-600 hover:text-primary-700">

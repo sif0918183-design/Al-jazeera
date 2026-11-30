@@ -11,18 +11,26 @@ function resend(): Resend {
   return client;
 }
 
-async function send({ to, subject, html, text }: Mail): Promise<void> {
+async function send({ to, subject, html, text }: Mail): Promise<boolean> {
   if (!flags.email) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.info(`[email:dev] to=${to} subject=${subject}`);
-      if (text) console.info(`[email:dev] body: ${text}`);
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[email] RESEND_API_KEY is not set, message not sent:', subject);
+      return false;
     }
-    return;
+    console.info(`[email:dev] to=${to} subject=${subject}`);
+    if (text) console.info(`[email:dev] body: ${text}`);
+    return false;
   }
   try {
-    await resend().emails.send({ from: env.emailFrom, to, subject, html, text });
+    const result = await resend().emails.send({ from: env.emailFrom, to, subject, html, text });
+    if (result.error) {
+      console.error('[email] delivery failed', result.error.message);
+      return false;
+    }
+    return true;
   } catch (error) {
     console.error('[email] delivery failed', (error as Error).message);
+    return false;
   }
 }
 
@@ -37,9 +45,9 @@ function layout(title: string, body: string): string {
   </div>`;
 }
 
-export async function sendVerificationEmail(to: string, name: string, token: string): Promise<void> {
+export async function sendVerificationEmail(to: string, name: string, token: string): Promise<boolean> {
   const link = `${env.appUrl}/verify-email?token=${encodeURIComponent(token)}`;
-  await send({
+  return send({
     to,
     subject: 'تأكيد بريدك الإلكتروني — حركة تحرير الجزيرة',
     html: layout(
@@ -52,9 +60,9 @@ export async function sendVerificationEmail(to: string, name: string, token: str
   });
 }
 
-export async function sendPasswordResetEmail(to: string, name: string, token: string): Promise<void> {
+export async function sendPasswordResetEmail(to: string, name: string, token: string): Promise<boolean> {
   const link = `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
-  await send({
+  return send({
     to,
     subject: 'إعادة تعيين كلمة المرور — حركة تحرير الجزيرة',
     html: layout(
@@ -67,8 +75,8 @@ export async function sendPasswordResetEmail(to: string, name: string, token: st
   });
 }
 
-export async function sendMembershipUpdate(to: string, name: string, title: string, body: string): Promise<void> {
-  await send({ to, subject: `${title} — حركة تحرير الجزيرة`, html: layout(title, `<p>مرحباً ${name}،</p><p>${body}</p>`) });
+export async function sendMembershipUpdate(to: string, name: string, title: string, body: string): Promise<boolean> {
+  return send({ to, subject: `${title} — حركة تحرير الجزيرة`, html: layout(title, `<p>مرحباً ${name}،</p><p>${body}</p>`) });
 }
 
 export async function sendContactMessage(input: {
@@ -76,12 +84,12 @@ export async function sendContactMessage(input: {
   email: string;
   subject: string;
   message: string;
-}): Promise<void> {
+}): Promise<boolean> {
   if (!flags.email) {
     console.info('[email:dev] contact message', input.subject);
-    return;
+    return false;
   }
-  await send({
+  return send({
     to: env.emailFrom.replace(/.*<(.+)>.*/, '$1'),
     subject: `رسالة من الموقع: ${input.subject}`,
     html: layout('رسالة جديدة من نموذج الاتصال', `<p>من: ${input.name} (${input.email})</p><p>${input.message}</p>`),
