@@ -62,6 +62,7 @@ npm run dev                    # http://localhost:3000
 | `RESEND_API_KEY` / `EMAIL_FROM` | مستحسن | إرسال رسائل التحقق والإشعارات |
 | `RATE_LIMIT_REDIS_URL` / `RATE_LIMIT_REDIS_TOKEN` | اختياري | Upstash Redis؛ بدونه يُستخدم حدّ محلي داخل الذاكرة |
 | `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | عند الـ seed | حساب المسؤول الأول |
+| `SEED_SUPER_ADMIN_RESET_PASSWORD` | عند إعادة الـ seed | `true` لإعادة تعيين كلمة مرور المسؤول الموجود |
 
 ## 4. النشر على Vercel
 
