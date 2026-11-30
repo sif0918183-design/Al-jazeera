@@ -36,12 +36,24 @@ function s3(): S3Client {
 
 export const isStorageReady = flags.storage;
 
+export function isStorageUnavailable(error: unknown): boolean {
+  return error instanceof Error && error.message === 'STORAGE_NOT_CONFIGURED';
+}
+
 function localPath(key: string): string {
   const safeKey = key.replace(/\.\./g, '').replace(/^\/+/, '');
   return path.join(LOCAL_ROOT, safeKey);
 }
 
+function assertWritable() {
+  if (flags.storage) return;
+  // Serverless filesystems are read-only, so a missing bucket config must fail
+  // loudly instead of silently writing to a disk that disappears.
+  if (process.env.VERCEL) throw new Error('STORAGE_NOT_CONFIGURED');
+}
+
 export async function putObject(key: string, body: Buffer, contentType: string): Promise<void> {
+  assertWritable();
   if (flags.storage) {
     await s3().send(
       new PutObjectCommand({

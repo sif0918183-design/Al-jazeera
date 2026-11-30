@@ -10,6 +10,7 @@ import { paymentRequestSchema as schema } from '@/lib/validation';
 import { ui } from '@/lib/i18n/ar';
 import { createPaymentRequest, ServiceError } from '@/server/services/payment';
 import { serviceErrorMessage } from '@/lib/error-messages';
+import { isStorageUnavailable } from '@/lib/storage';
 import type { ActionState } from './types';
 
 export async function submitPaymentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -51,6 +52,7 @@ export async function submitPaymentAction(_prev: ActionState, formData: FormData
     });
   } catch (error) {
     if (error instanceof ServiceError) return { ok: false, message: serviceErrorMessage(error.code) };
+    if (isStorageUnavailable(error)) return { ok: false, message: serviceErrorMessage('STORAGE_NOT_CONFIGURED') };
     throw error;
   }
 

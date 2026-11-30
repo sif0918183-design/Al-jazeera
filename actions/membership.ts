@@ -13,7 +13,7 @@ import { encryptBuffer } from '@/lib/crypto';
 import { flags } from '@/lib/env';
 import { rateLimit } from '@/lib/rate-limit';
 import { serviceErrorMessage } from '@/lib/error-messages';
-import { STORAGE_FOLDERS, buildStorageKey, putObject } from '@/lib/storage';
+import { STORAGE_FOLDERS, buildStorageKey, isStorageUnavailable, putObject } from '@/lib/storage';
 import { recordStoredFile, retirePreviousFiles } from '@/server/services/files';
 import type { ActionState } from './types';
 
@@ -96,7 +96,12 @@ export async function uploadPhotoAction(_prev: ActionState, formData: FormData):
   if (!flags.encryption) return { ok: false, message: 'خدمة تشفير الملفات غير مهيأة.' };
 
   const key = buildStorageKey(STORAGE_FOLDERS.profilePhotos, upload.extension);
-  await putObject(key, encryptBuffer(upload.buffer), upload.contentType);
+  try {
+    await putObject(key, encryptBuffer(upload.buffer), upload.contentType);
+  } catch (error) {
+    if (isStorageUnavailable(error)) return { ok: false, message: serviceErrorMessage('STORAGE_NOT_CONFIGURED') };
+    throw error;
+  }
 
   await prisma.$transaction(async (tx) => {
     await retirePreviousFiles(tx, { memberId: user.id, fileType: 'PROFILE_PHOTO' });
