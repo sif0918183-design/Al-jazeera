@@ -21,4 +21,6 @@
 - Target host is Vercel; `postinstall` runs `prisma generate`, `build` runs `prisma generate && next build`.
 - Serverless filesystem is read-only: uploads require S3/R2 env vars, otherwise `.data/storage` is used (dev only).
 - Migrations are not applied automatically; run `npx prisma migrate deploy` against the production database.
+- `npm run db:url` builds `DATABASE_URL` (6543, pgbouncer) and `DIRECT_URL` (5432) from `SUPABASE_URL` + `SUPABASE_DB_PASSWORD` into `.env.local` (600) without printing them. `SUPABASE_DB_REGION` defaults to `aws-1-eu-west-1`.
+- Files live in the private R2 bucket `tahrir-aljazira-files` (S3 API, `S3_REGION=auto`); bytes are AES-256-GCM encrypted and served only through `/api/files` signed links. No public URLs, no file bytes in Postgres.
 
