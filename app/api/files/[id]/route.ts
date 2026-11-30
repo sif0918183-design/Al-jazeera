@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/session';
-import { can } from '@/lib/rbac';
+import { canAccessFile } from '@/lib/file-access';
 import { verifyFileToken } from '@/lib/signed-links';
 import { getObject } from '@/lib/storage';
 import { decryptBuffer } from '@/lib/crypto';
@@ -23,14 +23,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
 
-  const allowed =
-    payload.purpose === 'identity-photo' || payload.purpose === 'identity-document'
-      ? can(user.role, 'identity:review')
-      : payload.purpose === 'receipt'
-        ? can(user.role, 'payments:review')
-        : can(user.role, 'cards:manage');
-
-  if (!allowed) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+  if (!canAccessFile(payload.purpose, payload.actorId, user)) {
+    return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+  }
 
   let stored: Buffer;
   try {

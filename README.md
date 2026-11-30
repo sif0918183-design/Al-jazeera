@@ -58,7 +58,7 @@ npm run dev                    # http://localhost:3000
 | `AUTH_URL` | نعم | عنوان الموقع كما يراه المتصفح |
 | `APP_URL` | نعم | العنوان العام المستخدم في روابط التحقق وQR والبريد |
 | `FILE_ENCRYPTION_KEY` | نعم في الإنتاج | 32 بايت hex أو base64 — `openssl rand -hex 32`. **الرفع يفشل مغلقاً إن غاب** |
-| `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_REGION` / `S3_ENDPOINT` | نعم في الإنتاج | حاوية خاصة (Cloudflare R2 أو S3). بدونها يُستخدم تخزين محلي على القرص — غير صالح على Vercel |
+| `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_REGION` / `S3_ENDPOINT` | نعم في الإنتاج | حاوية **خاصة** على Cloudflare R2 (أو أي خدمة متوافقة مع S3). القيم لا تُحفظ في المستودع إطلاقاً. بدونها يُستخدم تخزين محلي على القرص — غير صالح على Vercel |
 | `RESEND_API_KEY` / `EMAIL_FROM` | مستحسن | إرسال رسائل التحقق والإشعارات |
 | `RATE_LIMIT_REDIS_URL` / `RATE_LIMIT_REDIS_TOKEN` | اختياري | Upstash Redis؛ بدونه يُستخدم حدّ محلي داخل الذاكرة |
 | `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | عند الـ seed | حساب المسؤول الأول |
@@ -77,6 +77,30 @@ npm run dev                    # http://localhost:3000
 6. **النشر:** اضغط *Deploy*. بعد أول نشر تحقق من `/api/health`.
 7. **النطاق والشعار:** أضف النطاق من *Settings → Domains*، ثم استبدل ملفات `public/brand/` بالشعار عالي الجودة عند توفره، وأعد النشر.
 8. **حماية النشر (Preview):** إن كانت *Deployment Protection* مفعّلة فلن تعمل روابط المعاينة إلا بعضوية الفريق؛ لاختبار آلي أضف *Protection Bypass for Automation*.
+
+### تخزين الملفات على Cloudflare R2
+
+- الحاوية الخاصة: `tahrir-aljazira-files`، ولا تُفتح للعامة ولا يُستخدم رابط عام لأي كائن.
+- المجلدات (بادئات المفاتيح) داخل الحاوية: `payment-receipts`، `profile-photos`، `identity-documents`، `membership-cards`، `media`، `documents`.
+- `S3_ENDPOINT` = `https://<account-id>.r2.cloudflarestorage.com` و`S3_REGION` = `auto`، والمفتاحان من R2 API Token بصلاحية Object Read & Write على هذه الحاوية فقط.
+- كل كائن يُشفَّر على مستوى التطبيق (AES-256-GCM) قبل الرفع، ويُقرأ فقط عبر `/api/files/<key>?token=…` برمز موقّع عمره 5 دقائق، بعد التحقق من الجلسة والصلاحية أو ملكية العضو للملف.
+- قاعدة البيانات تحفظ البيانات الوصفية فقط في جدول `StoredFile` (العضو، النوع، الاسم، المفتاح، الحجم، نوع MIME، وقت الرفع، من رفعه، الحالة، من راجعه ومتى). لا تُخزَّن أي بايتات ملفات في PostgreSQL.
+- قبل أول نشر: أنشئ الحاوية والمجلدات من لوحة Cloudflare، ثم `npx prisma migrate deploy` لإنشاء جدول `StoredFile`.
+
+### توليد سلاسل الاتصال من رابط المشروع (بدون ترميز يدوي)
+
+مفاتيح `SUPABASE_ANON_KEY` و`SUPABASE_SERVICE_ROLE_KEY` تخصّ واجهة REST في Supabase، ولا تصلح لاتصال PostgreSQL. Prisma يحتاج سلسلة اتصال قاعدة البيانات، وكلمة مرورها هي كلمة مرور *قاعدة البيانات* (Project Settings → Database)، لا كلمة دخول حسابك.
+
+للتبسيط، يولّد المشروع السلسلتين من رابط المشروع وكلمة المرور، مع ترميز الأحرف الخاصة تلقائياً:
+
+```
+SUPABASE_URL=https://<ref>.supabase.co SUPABASE_DB_PASSWORD='<كلمة مرور القاعدة>' npm run db:url
+```
+
+- يكتب `DATABASE_URL` (منفذ 6543، `pgbouncer=true`) و`DIRECT_URL` (منفذ 5432) في `.env.local` بصلاحية 600، ولا يطبعهما في الطرفية.
+- `SUPABASE_DB_REGION` اختياري (الافتراضي `aws-1-eu-west-1`) ويجب أن يطابق عنقود مشروعك.
+- انسخ السطرين من `.env.local` إلى متغيرات Vercel يدوياً؛ لا تُلصقهما في محادثة ولا في Git.
+- على Vercel يكفي `DATABASE_URL` وقت التشغيل؛ `DIRECT_URL` مطلوب لأوامر الترحيل فقط.
 
 ### إن كانت قاعدة البيانات على Supabase
 

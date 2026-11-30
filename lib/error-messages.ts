@@ -13,6 +13,7 @@ const messages: Record<string, string> = {
   PENDING_PAYMENT_EXISTS: 'لديك طلب دفع قيد المراجعة بالفعل.',
   DUPLICATE_RECEIPT: 'هذا الإشعار مستخدم مسبقاً في طلب آخر.',
   PLAN_UNAVAILABLE: 'الفئة المطلوبة غير متاحة حالياً.',
+  STORAGE_NOT_CONFIGURED: 'خدمة تخزين الملفات غير مهيأة على هذا النشر. أبلغ الإدارة الفنية بإعداد متغيرات S3.',
   FILE_ENCRYPTION_UNAVAILABLE: 'تعذّر حفظ الملف بشكل آمن. أبلغ الإدارة الفنية بإعداد مفتاح التشفير.',
   SEPARATION_OF_DUTIES: 'فصل الصلاحيات: لا يمكن اعتماد الدفع والهوية لنفس العضو من نفس المسؤول.',
   FILE_TOO_LARGE: 'حجم الملف أكبر من 5 ميجابايت.',

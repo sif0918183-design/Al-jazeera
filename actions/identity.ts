@@ -9,6 +9,7 @@ import { ui } from '@/lib/i18n/ar';
 import { ServiceError } from '@/server/services/payment';
 import { submitIdentity } from '@/server/services/identity';
 import { serviceErrorMessage } from '@/lib/error-messages';
+import { isStorageUnavailable } from '@/lib/storage';
 import type { ActionState } from './types';
 
 export async function submitIdentityAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -40,6 +41,7 @@ export async function submitIdentityAction(_prev: ActionState, formData: FormDat
     await submitIdentity({ memberId: user.id, data: parsed.data, photo, idDocument });
   } catch (error) {
     if (error instanceof ServiceError) return { ok: false, message: serviceErrorMessage(error.code) };
+    if (isStorageUnavailable(error)) return { ok: false, message: serviceErrorMessage('STORAGE_NOT_CONFIGURED') };
     throw error;
   }
 

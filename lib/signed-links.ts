@@ -1,7 +1,7 @@
 import { env } from './env';
 import { hmac, safeEqual } from './crypto';
 
-export type FilePurpose = 'identity-photo' | 'identity-document' | 'receipt' | 'card';
+export type FilePurpose = 'identity-photo' | 'identity-document' | 'receipt' | 'card' | 'profile-photo';
 
 type TokenPayload = {
   key: string;

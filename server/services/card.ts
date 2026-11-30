@@ -8,10 +8,11 @@ import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
 import { ensureFontConfig } from '@/lib/fonts';
 import { recordAudit } from '@/lib/audit';
-import { buildStorageKey, putObject } from '@/lib/storage';
+import { STORAGE_FOLDERS, buildStorageKey, putObject } from '@/lib/storage';
 import { encryptBuffer, randomToken } from '@/lib/crypto';
 import { formatDate } from '@/lib/utils';
 import { tiers } from '@/lib/i18n/ar';
+import { recordStoredFile, retirePreviousFiles } from './files';
 
 const CARD_WIDTH = 1012;
 const CARD_HEIGHT = 638;
@@ -240,8 +241,8 @@ export async function issueCardForMember(
   };
 
   const assets = await renderCardAssets(input);
-  const pdfKey = buildStorageKey('cards', 'pdf');
-  const pngKey = buildStorageKey('cards', 'png');
+  const pdfKey = buildStorageKey(STORAGE_FOLDERS.membershipCards, 'pdf');
+  const pngKey = buildStorageKey(STORAGE_FOLDERS.membershipCards, 'png');
   await putObject(pdfKey, encryptBuffer(assets.pdf), 'application/pdf');
   await putObject(pngKey, encryptBuffer(assets.png), 'image/png');
 
@@ -267,6 +268,23 @@ export async function issueCardForMember(
         pdfKey,
         pngKey,
       },
+    });
+    await retirePreviousFiles(tx, { memberId, fileType: 'MEMBERSHIP_CARD' });
+    await recordStoredFile(tx, {
+      memberId,
+      fileType: 'MEMBERSHIP_CARD',
+      fileName: `${member.membershipNo}.pdf`,
+      fileKey: pdfKey,
+      fileSize: assets.pdf.length,
+      mimeType: 'application/pdf',
+    });
+    await recordStoredFile(tx, {
+      memberId,
+      fileType: 'MEMBERSHIP_CARD',
+      fileName: `${member.membershipNo}.png`,
+      fileKey: pngKey,
+      fileSize: assets.png.length,
+      mimeType: 'image/png',
     });
     await tx.notification.create({
       data: {

@@ -3,13 +3,14 @@ import { prisma } from '@/lib/db';
 import { flags } from '@/lib/env';
 import { sanitizeUpload } from '@/lib/files';
 import { encryptBuffer, sha256 } from '@/lib/crypto';
-import { buildStorageKey, putObject } from '@/lib/storage';
+import { STORAGE_FOLDERS, buildStorageKey, putObject } from '@/lib/storage';
 import { recordAudit } from '@/lib/audit';
 import { canReviewBoth } from '@/lib/rbac';
 import type { PaymentRequestInput } from '@/lib/validation';
 import { computeTierExpiry } from './membership';
 import { getBankDetails } from './content';
 import { sendMembershipUpdate } from './email';
+import { markFileReviewed, recordStoredFile } from './files';
 
 export class ServiceError extends Error {
   constructor(public readonly code: string) {
@@ -44,7 +45,7 @@ export async function createPaymentRequest(input: {
   if (!flags.encryption) throw new ServiceError('FILE_ENCRYPTION_UNAVAILABLE');
 
   const bank = await getBankDetails();
-  const key = buildStorageKey('receipts', upload.extension);
+  const key = buildStorageKey(STORAGE_FOLDERS.paymentReceipts, upload.extension);
   await putObject(key, encryptBuffer(upload.buffer), upload.contentType);
 
   const payment = await prisma.$transaction(async (tx) => {
@@ -62,6 +63,14 @@ export async function createPaymentRequest(input: {
         receiptHash,
         status: 'UNDER_REVIEW',
       },
+    });
+    await recordStoredFile(tx, {
+      memberId: input.memberId,
+      fileType: 'PAYMENT_RECEIPT',
+      fileName: input.receipt.name,
+      fileKey: key,
+      fileSize: upload.buffer.length,
+      mimeType: upload.contentType,
     });
     await tx.notification.create({
       data: {
@@ -130,6 +139,8 @@ export async function reviewPayment(input: {
         reviewedAt: new Date(),
       },
     });
+
+    await markFileReviewed(tx, { memberId: payment.memberId, fileType: 'PAYMENT_RECEIPT' }, input.actor.id);
 
     if (input.decision === 'APPROVED') {
       const now = new Date();

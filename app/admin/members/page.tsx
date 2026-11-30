@@ -8,6 +8,7 @@ import { Badge, statusTone } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Field';
 import { Button } from '@/components/ui/Button';
 import { formatDate } from '@/lib/utils';
+import { signedFileUrl } from '@/lib/signed-links';
 import { tiers, ui } from '@/lib/i18n/ar';
 import type { Role } from '@prisma/client';
 
@@ -42,6 +43,12 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
       accountStatus: true,
       createdAt: true,
       card: { select: { status: true } },
+      files: {
+        where: { fileType: 'PROFILE_PHOTO', status: 'ACTIVE' },
+        orderBy: { uploadedAt: 'desc' },
+        take: 1,
+        select: { fileKey: true },
+      },
     },
   });
 
@@ -80,11 +87,23 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
             {members.map((member) => (
               <tr key={member.id}>
                 <td className="px-4 py-3">
-                  <p className="font-semibold text-ink">{member.fullName}</p>
-                  <p className="text-xs text-ink-500">{member.membershipNo}</p>
-                  <p dir="ltr" className="text-start text-xs text-ink-300">
-                    {member.email}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    {member.files[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={signedFileUrl(member.files[0].fileKey, 'profile-photo', admin.id)}
+                        alt={`صورة ${member.fullName}`}
+                        className="h-9 w-9 shrink-0 rounded-full border border-line object-cover"
+                      />
+                    ) : null}
+                    <div>
+                      <p className="font-semibold text-ink">{member.fullName}</p>
+                      <p className="text-xs text-ink-500">{member.membershipNo}</p>
+                      <p dir="ltr" className="text-start text-xs text-ink-300">
+                        {member.email}
+                      </p>
+                    </div>
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-xs">{tiers[member.tier]}</td>
                 <td className="px-4 py-3">
