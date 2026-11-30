@@ -8,6 +8,13 @@ import { recordAudit } from '@/lib/audit';
 import { profileSchema } from '@/lib/validation';
 import { ui } from '@/lib/i18n/ar';
 import { purgeIdentityFiles } from '@/server/services/identity';
+import { sanitizeUpload } from '@/lib/files';
+import { encryptBuffer } from '@/lib/crypto';
+import { flags } from '@/lib/env';
+import { rateLimit } from '@/lib/rate-limit';
+import { serviceErrorMessage } from '@/lib/error-messages';
+import { STORAGE_FOLDERS, buildStorageKey, putObject } from '@/lib/storage';
+import { recordStoredFile, retirePreviousFiles } from '@/server/services/files';
 import type { ActionState } from './types';
 
 export async function updateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -67,4 +74,51 @@ export async function requestDeletionAction(): Promise<void> {
   });
   revalidatePath('/dashboard/privacy');
   redirect('/dashboard/privacy?requested=1');
+}
+
+export async function uploadPhotoAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: ui.errors.unauthorized };
+
+  const limit = await rateLimit(`photo:${user.id}`, 6, 3600);
+  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+
+  const file = formData.get('photo');
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: 'اختر صورة شخصية أولاً.' };
+
+  let upload;
+  try {
+    upload = await sanitizeUpload(file);
+  } catch (error) {
+    return { ok: false, message: serviceErrorMessage((error as Error).message) };
+  }
+  if (upload.contentType === 'application/pdf') return { ok: false, message: 'الصورة الشخصية يجب أن تكون صورة لا ملف PDF.' };
+  if (!flags.encryption) return { ok: false, message: 'خدمة تشفير الملفات غير مهيأة.' };
+
+  const key = buildStorageKey(STORAGE_FOLDERS.profilePhotos, upload.extension);
+  await putObject(key, encryptBuffer(upload.buffer), upload.contentType);
+
+  await prisma.$transaction(async (tx) => {
+    await retirePreviousFiles(tx, { memberId: user.id, fileType: 'PROFILE_PHOTO' });
+    await recordStoredFile(tx, {
+      memberId: user.id,
+      fileType: 'PROFILE_PHOTO',
+      fileName: file.name,
+      fileKey: key,
+      fileSize: upload.buffer.length,
+      mimeType: upload.contentType,
+    });
+  });
+
+  await recordAudit({
+    actorId: user.id,
+    actorRole: user.role,
+    action: 'PROFILE_PHOTO_UPLOADED',
+    targetType: 'StoredFile',
+    targetId: key,
+    details: { size: upload.buffer.length, mimeType: upload.contentType },
+  });
+
+  revalidatePath('/dashboard/profile');
+  return { ok: true, message: 'تم تحديث صورتك الشخصية.' };
 }

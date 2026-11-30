@@ -2,13 +2,14 @@ import { prisma } from '@/lib/db';
 import { sanitizeUpload } from '@/lib/files';
 import { encryptBuffer } from '@/lib/crypto';
 import { flags } from '@/lib/env';
-import { buildStorageKey, deleteObject, putObject } from '@/lib/storage';
+import { STORAGE_FOLDERS, buildStorageKey, deleteObject, putObject } from '@/lib/storage';
 import { recordAudit } from '@/lib/audit';
 import { canReviewBoth } from '@/lib/rbac';
 import type { IdentityInput } from '@/lib/validation';
 import { ServiceError } from './payment';
 import { issueCardForMember } from './card';
 import { sendMembershipUpdate } from './email';
+import { markFileReviewed, recordStoredFile, retirePreviousFiles } from './files';
 
 type Meta = { ip?: string | null; userAgent?: string | null };
 
@@ -38,8 +39,8 @@ export async function submitIdentity(input: {
   });
   if (photo.contentType === 'application/pdf') throw new ServiceError('PHOTO_MUST_BE_IMAGE');
 
-  const photoKey = buildStorageKey('identity', photo.extension);
-  const documentKey = buildStorageKey('identity', document.extension);
+  const photoKey = buildStorageKey(STORAGE_FOLDERS.identityDocuments, photo.extension);
+  const documentKey = buildStorageKey(STORAGE_FOLDERS.identityDocuments, document.extension);
   if (!flags.encryption) throw new ServiceError('FILE_ENCRYPTION_UNAVAILABLE');
 
   await putObject(photoKey, encryptBuffer(photo.buffer), photo.contentType);
@@ -76,6 +77,23 @@ export async function submitIdentity(input: {
         reviewedAt: null,
         purgeAfter: purgeDays > 0 ? new Date(Date.now() + purgeDays * 86_400_000) : null,
       },
+    });
+    await retirePreviousFiles(tx, { memberId: input.memberId, fileType: 'IDENTITY_DOCUMENT' });
+    await recordStoredFile(tx, {
+      memberId: input.memberId,
+      fileType: 'IDENTITY_DOCUMENT',
+      fileName: input.photo.name,
+      fileKey: photoKey,
+      fileSize: photo.buffer.length,
+      mimeType: photo.contentType,
+    });
+    await recordStoredFile(tx, {
+      memberId: input.memberId,
+      fileType: 'IDENTITY_DOCUMENT',
+      fileName: input.idDocument.name,
+      fileKey: documentKey,
+      fileSize: document.buffer.length,
+      mimeType: document.contentType,
     });
     await tx.notification.create({
       data: {
@@ -140,6 +158,11 @@ export async function reviewIdentity(input: {
         reviewedAt: new Date(),
       },
     });
+    await markFileReviewed(
+      tx,
+      { memberId: verification.memberId, fileType: 'IDENTITY_DOCUMENT' },
+      input.actor.id,
+    );
     await tx.notification.create({
       data: {
         memberId: verification.memberId,

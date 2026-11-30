@@ -5,6 +5,21 @@ import { env, flags } from './env';
 
 const LOCAL_ROOT = path.join(process.cwd(), '.data', 'storage');
 
+/**
+ * Object prefixes inside the private bucket (Cloudflare R2). Nothing here is
+ * ever served publicly: reads go through /api/files with a short-lived token.
+ */
+export const STORAGE_FOLDERS = {
+  paymentReceipts: 'payment-receipts',
+  profilePhotos: 'profile-photos',
+  identityDocuments: 'identity-documents',
+  membershipCards: 'membership-cards',
+  media: 'media',
+  documents: 'documents',
+} as const;
+
+export type StorageFolder = (typeof STORAGE_FOLDERS)[keyof typeof STORAGE_FOLDERS];
+
 let client: S3Client | null = null;
 
 function s3(): S3Client {
@@ -62,7 +77,7 @@ export async function deleteObject(key: string): Promise<void> {
   await fs.rm(localPath(key), { force: true });
 }
 
-export function buildStorageKey(folder: string, extension: string): string {
+export function buildStorageKey(folder: StorageFolder, extension: string): string {
   const now = new Date();
   const year = now.getUTCFullYear();
   const month = String(now.getUTCMonth() + 1).padStart(2, '0');

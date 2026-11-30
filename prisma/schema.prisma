@@ -57,30 +57,30 @@ enum EmailTokenType {
 }
 
 model Member {
-  id             String        @id @default(cuid())
-  membershipNo   String        @unique
-  fullName       String
-  email          String        @unique
-  emailVerified  DateTime?
-  phone          String        @unique
-  passwordHash   String
-  nationality    String
-  birthDate      DateTime
-  currentState   String
-  originState    String
-  profession     String
-  interests      String[]
-  role           Role          @default(MEMBER)
-  tier           Tier          @default(SUPPORTER)
-  tierExpiresAt  DateTime?
-  accountStatus  AccountStatus @default(PENDING_EMAIL_VERIFICATION)
-  consentAt      DateTime
-  failedLogins   Int           @default(0)
-  lockedUntil    DateTime?
-  twoFactorSecret String?
-  twoFactorEnabled Boolean      @default(false)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id               String        @id @default(cuid())
+  membershipNo     String        @unique
+  fullName         String
+  email            String        @unique
+  emailVerified    DateTime?
+  phone            String        @unique
+  passwordHash     String
+  nationality      String
+  birthDate        DateTime
+  currentState     String
+  originState      String
+  profession       String
+  interests        String[]
+  role             Role          @default(MEMBER)
+  tier             Tier          @default(SUPPORTER)
+  tierExpiresAt    DateTime?
+  accountStatus    AccountStatus @default(PENDING_EMAIL_VERIFICATION)
+  consentAt        DateTime
+  failedLogins     Int           @default(0)
+  lockedUntil      DateTime?
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   payments      Payment[]
   verification  IdentityVerification?
@@ -88,20 +88,21 @@ model Member {
   notifications Notification[]
   volunteer     VolunteerApplication[]
   tokens        EmailToken[]
+  files         StoredFile[]
 
   @@index([accountStatus])
   @@index([tier])
 }
 
 model MembershipPlan {
-  tier         Tier    @id
+  tier         Tier     @id
   nameAr       String
   priceSdg     Int
-  durationDays Int?    @default(30)
-  includesCard Boolean @default(false)
+  durationDays Int?     @default(30)
+  includesCard Boolean  @default(false)
   benefits     String[]
-  active       Boolean @default(true)
-  sortOrder    Int     @default(0)
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(0)
 }
 
 model SiteSetting {
@@ -197,14 +198,14 @@ model Statement {
 }
 
 model Event {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   title       String
   description String
   location    String
   startsAt    DateTime
   endsAt      DateTime?
   coverImage  String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   @@index([startsAt])
 }
@@ -275,6 +276,42 @@ model EmailToken {
 }
 
 model MembershipCounter {
-  year      Int    @id
-  lastValue Int    @default(0)
+  year      Int @id
+  lastValue Int @default(0)
+}
+
+enum FileType {
+  PAYMENT_RECEIPT
+  PROFILE_PHOTO
+  IDENTITY_DOCUMENT
+  MEMBERSHIP_CARD
+  MEDIA
+  DOCUMENT
+}
+
+enum FileStatus {
+  ACTIVE
+  REPLACED
+  DELETED
+}
+
+/// Metadata for an object stored in the private R2 bucket. The bytes never live
+/// in PostgreSQL; file_url is derived on read as a short-lived signed URL.
+model StoredFile {
+  id           String     @id @default(cuid())
+  memberId     String?
+  member       Member?    @relation(fields: [memberId], references: [id])
+  fileType     FileType
+  fileName     String
+  fileKey      String     @unique
+  fileSize     Int
+  mimeType     String
+  uploadedAt   DateTime   @default(now())
+  uploadedById String?
+  status       FileStatus @default(ACTIVE)
+  reviewedById String?
+  reviewedAt   DateTime?
+
+  @@index([memberId, fileType, status])
+  @@index([fileType, status])
 }
