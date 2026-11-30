@@ -87,6 +87,21 @@ npm run dev                    # http://localhost:3000
 - قاعدة البيانات تحفظ البيانات الوصفية فقط في جدول `StoredFile` (العضو، النوع، الاسم، المفتاح، الحجم، نوع MIME، وقت الرفع، من رفعه، الحالة، من راجعه ومتى). لا تُخزَّن أي بايتات ملفات في PostgreSQL.
 - قبل أول نشر: أنشئ الحاوية والمجلدات من لوحة Cloudflare، ثم `npx prisma migrate deploy` لإنشاء جدول `StoredFile`.
 
+### توليد سلاسل الاتصال من رابط المشروع (بدون ترميز يدوي)
+
+مفاتيح `SUPABASE_ANON_KEY` و`SUPABASE_SERVICE_ROLE_KEY` تخصّ واجهة REST في Supabase، ولا تصلح لاتصال PostgreSQL. Prisma يحتاج سلسلة اتصال قاعدة البيانات، وكلمة مرورها هي كلمة مرور *قاعدة البيانات* (Project Settings → Database)، لا كلمة دخول حسابك.
+
+للتبسيط، يولّد المشروع السلسلتين من رابط المشروع وكلمة المرور، مع ترميز الأحرف الخاصة تلقائياً:
+
+```
+SUPABASE_URL=https://<ref>.supabase.co SUPABASE_DB_PASSWORD='<كلمة مرور القاعدة>' npm run db:url
+```
+
+- يكتب `DATABASE_URL` (منفذ 6543، `pgbouncer=true`) و`DIRECT_URL` (منفذ 5432) في `.env.local` بصلاحية 600، ولا يطبعهما في الطرفية.
+- `SUPABASE_DB_REGION` اختياري (الافتراضي `aws-1-eu-west-1`) ويجب أن يطابق عنقود مشروعك.
+- انسخ السطرين من `.env.local` إلى متغيرات Vercel يدوياً؛ لا تُلصقهما في محادثة ولا في Git.
+- على Vercel يكفي `DATABASE_URL` وقت التشغيل؛ `DIRECT_URL` مطلوب لأوامر الترحيل فقط.
+
 ### إن كانت قاعدة البيانات على Supabase
 
 - من لوحة Supabase: *Connect* → انسخ سلسلة **Transaction pooler** للمنفذ `6543` واستخدمها في `DATABASE_URL` مع إضافة `&pgbouncer=true`، وسلسلة **Session pooler** للمنفذ `5432` في `DIRECT_URL` (يستخدمها `prisma migrate` فقط).
