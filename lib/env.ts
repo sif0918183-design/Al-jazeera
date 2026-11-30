@@ -1,5 +1,13 @@
 const appUrl = (process.env.APP_URL ?? process.env.AUTH_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 
+function firstSet(...names: string[]): string {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  return '';
+}
+
 export const env = {
   appUrl,
   authSecret: process.env.AUTH_SECRET ?? '',
@@ -10,11 +18,11 @@ export const env = {
   rateLimitUrl: process.env.RATE_LIMIT_REDIS_URL ?? '',
   rateLimitToken: process.env.RATE_LIMIT_REDIS_TOKEN ?? '',
   s3: {
-    accessKey: process.env.S3_ACCESS_KEY ?? '',
-    secretKey: process.env.S3_SECRET_KEY ?? '',
-    bucket: process.env.S3_BUCKET ?? '',
-    region: process.env.S3_REGION ?? 'auto',
-    endpoint: process.env.S3_ENDPOINT ?? '',
+    accessKey: firstSet('S3_ACCESS_KEY', 'S3_ACCESS_KEY_ID', 'R2_ACCESS_KEY_ID', 'AWS_ACCESS_KEY_ID'),
+    secretKey: firstSet('S3_SECRET_KEY', 'S3_SECRET_ACCESS_KEY', 'R2_SECRET_ACCESS_KEY', 'AWS_SECRET_ACCESS_KEY'),
+    bucket: firstSet('S3_BUCKET', 'S3_BUCKET_NAME', 'R2_BUCKET'),
+    region: firstSet('S3_REGION', 'AWS_REGION') || 'auto',
+    endpoint: firstSet('S3_ENDPOINT', 'S3_ENDPOINT_URL', 'R2_ENDPOINT', 'AWS_ENDPOINT_URL'),
   },
 } as const;
 
