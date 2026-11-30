@@ -64,6 +64,8 @@ npm run dev                    # http://localhost:3000
 | `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | عند الـ seed | حساب المسؤول الأول |
 | `SEED_SUPER_ADMIN_RESET_PASSWORD` | عند إعادة الـ seed | `true` لإعادة تعيين كلمة مرور المسؤول الموجود |
 
+استعادة حساب مسؤول مقفول: `ADMIN_EMAIL=... ADMIN_PASSWORD='...' npm run db:reset-admin` (يغيّر كلمة المرور ويفتح القفل فقط، دون أي بيانات تجريبية).
+
 ## 4. النشر على Vercel
 
 1. **قاعدة البيانات:** أنشئ PostgreSQL مُداراً (Neon / Supabase / Vercel Postgres) واحصل على سلسلة اتصال فيها `sslmode=require`.

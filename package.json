@@ -20,7 +20,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "brand:assets": "tsx scripts/brand-assets.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:reset-admin": "node scripts/reset-admin-password.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
