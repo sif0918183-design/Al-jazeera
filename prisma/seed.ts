@@ -4,11 +4,27 @@
  */
 import { PrismaClient, type Role, type Tier } from '@prisma/client';
 import { syncMembershipCounter } from '../server/services/membership';
+import { describeDbFailure } from '../lib/db-errors';
 import { hash } from '@node-rs/argon2';
 import { randomBytes } from 'node:crypto';
 
 const prisma = new PrismaClient();
 const ARGON_OPTIONS = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
+const skipped: string[] = [];
+
+/**
+ * A database that is behind on migrations must not stop the critical seed
+ * (plans, settings, admin account) — but it must be reported loudly.
+ */
+async function optionalStep(label: string, run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    const failure = describeDbFailure(error);
+    if (failure.kind !== 'schema') throw error;
+    skipped.push(`${label} — ${failure.message} الخطوة المطلوبة: ${failure.hint}`);
+  }
+}
 
 const plans: {
   tier: Tier;
@@ -128,7 +144,8 @@ async function main() {
   }
 
   // Jobs are seeded once so a re-run never duplicates them; admins edit them later.
-  if ((await prisma.job.count()) === 0) {
+  await optionalStep('فرص العمل', async () => {
+    if ((await prisma.job.count()) > 0) return;
     await prisma.job.createMany({
       data: [
         {
@@ -145,7 +162,7 @@ async function main() {
         },
       ],
     });
-  }
+  });
 
   const adminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@tahriraljazira.sd';
   const adminPassword = process.env.SEED_SUPER_ADMIN_PASSWORD ?? 'ChangeMe#2026';
@@ -230,6 +247,13 @@ async function main() {
 
   console.log(`Seeded. Admin: ${adminEmail} / ${adminPassword} — change the password immediately.`);
   console.log('Demo member: demo@example.com / Demo#Member2026');
+
+  if (skipped.length > 0) {
+    console.warn('\n⚠️  قاعدة البيانات ناقصة الترحيلات، تخطّى الـ seed الخطوات التالية:');
+    for (const item of skipped) console.warn(`   - ${item}`);
+    console.warn('\nنفّذ: npx prisma migrate deploy  ثم أعد: npm run db:seed\n');
+    process.exitCode = 1;
+  }
 }
 
 main()

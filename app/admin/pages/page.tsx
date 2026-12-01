@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/Badge';
 import { PageHeaderForm, PageSectionForm, type SectionInitial } from '@/components/forms/PageForms';
 import { imagekitUrl } from '@/lib/imagekit';
 import { about as aboutPlaceholder, program as programPlaceholder } from '@/content/placeholders';
+import { describeDbFailure } from '@/lib/db-errors';
+import { DbFailureNotice } from '@/components/admin/DbFailureNotice';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,14 +36,24 @@ export default async function AdminPagesPage({
   await requireAdminAccess('content:manage');
   const { editSection } = await searchParams;
 
-  const [pages, sections, editing] = await Promise.all([
-    prisma.page.findMany({ where: { slug: { in: ['about', 'program'] } } }),
-    prisma.pageSection.findMany({
-      where: { page: { in: ['about', 'program'] } },
-      orderBy: [{ page: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
-    }),
-    editSection ? prisma.pageSection.findUnique({ where: { id: editSection } }) : null,
-  ]);
+  let pages: Awaited<ReturnType<typeof prisma.page.findMany>> = [];
+  let sections: Awaited<ReturnType<typeof prisma.pageSection.findMany>> = [];
+  let editing: Awaited<ReturnType<typeof prisma.pageSection.findUnique>> = null;
+  let failure: ReturnType<typeof describeDbFailure> | null = null;
+
+  try {
+    [pages, sections, editing] = await Promise.all([
+      prisma.page.findMany({ where: { slug: { in: ['about', 'program'] } } }),
+      prisma.pageSection.findMany({
+        where: { page: { in: ['about', 'program'] } },
+        orderBy: [{ page: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
+      }),
+      editSection ? prisma.pageSection.findUnique({ where: { id: editSection } }) : null,
+    ]);
+  } catch (error) {
+    console.error('[admin/pages] reading pages failed:', error);
+    failure = describeDbFailure(error);
+  }
 
   const pageMap = new Map(pages.map((page) => [page.slug, page]));
 
@@ -67,6 +79,8 @@ export default async function AdminPagesPage({
           تظل النصوص الافتراضية معروضة.
         </p>
       </div>
+
+      {failure ? <DbFailureNotice failure={failure} what="الصفحات وأقسامها" /> : null}
 
       {PAGES.map(({ slug, label, publicHref }) => {
         const page = pageMap.get(slug);
