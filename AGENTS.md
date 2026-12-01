@@ -24,3 +24,6 @@
 - `npm run db:url` builds `DATABASE_URL` (6543, pgbouncer) and `DIRECT_URL` (5432) from `SUPABASE_URL` + `SUPABASE_DB_PASSWORD` into `.env.local` (600) without printing them. `SUPABASE_DB_REGION` defaults to `aws-1-eu-west-1`.
 - Files live in the private R2 bucket `tahrir-aljazira-files` (S3 API, `S3_REGION=auto`); bytes are AES-256-GCM encrypted and served only through `/api/files` signed links. No public URLs, no file bytes in Postgres.
 
+## ملاحظات تشغيل
+
+- لا تُضِف حزماً تعتمد على DOM (`jsdom`, `isomorphic-dompurify`) إلى مسار الخادم: فشل `require()` لوحدة ESM يظهر على Vercel فقط (ERR_REQUIRE_ESM) ويسقط صفحات `/admin` بـ 500. تنقية HTML تتم عبر `sanitize-html` في `lib/sanitize.ts`.
