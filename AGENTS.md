@@ -37,4 +37,6 @@
 - صفحتا «من نحن» و«البرنامج» تقرآن `Page`/`PageSection`؛ عند غياب الأقسام تُعرض نصوص `content/placeholders.ts`. لا تكتب نصاً سياسياً من عندك.
 - صفحة `/jobs` ديناميكية إلزامياً (`force-dynamic`)؛ عند فراغ القاعدة تُعرض `demoJobs` من `content/demo.ts` بدل صفحة فارغة.
 - بعد أي تعديل محتوى من الإدارة يُستدعى `revalidatePath` للصفحة العامة المقابلة؛ أضِفه عند إنشاء مسارات محتوى جديدة.
+- قبل أي تشخيص لخطأ 500 في `/admin`: افتح `/api/health` وتأكد أن `schema.state = ready`. إن كان `outdated` فالسبب ترحيلات غير مطبَّقة، والحل `npx prisma migrate deploy`.
+- أخطاء Prisma لا تُترك تصل كـ 500: مرّرها على `describeDbFailure` وأعرض `DbFailureNotice` في الشاشة الإدارية.
 

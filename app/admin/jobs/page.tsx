@@ -7,6 +7,8 @@ import { Panel, EmptyState } from '@/components/ui/Surface';
 import { Badge } from '@/components/ui/Badge';
 import { JobForm, type JobInitial } from '@/components/forms/JobForms';
 import { imagekitUrl } from '@/lib/imagekit';
+import { describeDbFailure } from '@/lib/db-errors';
+import { DbFailureNotice } from '@/components/admin/DbFailureNotice';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,10 +20,19 @@ export default async function AdminJobsPage({
   await requireAdminAccess('content:manage');
   const { edit } = await searchParams;
 
-  const [jobs, editing] = await Promise.all([
-    prisma.job.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
-    edit ? prisma.job.findUnique({ where: { id: edit } }) : null,
-  ]);
+  let jobs: Awaited<ReturnType<typeof prisma.job.findMany>> = [];
+  let editing: Awaited<ReturnType<typeof prisma.job.findUnique>> = null;
+  let failure: ReturnType<typeof describeDbFailure> | null = null;
+
+  try {
+    [jobs, editing] = await Promise.all([
+      prisma.job.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
+      edit ? prisma.job.findUnique({ where: { id: edit } }) : null,
+    ]);
+  } catch (error) {
+    console.error('[admin/jobs] reading jobs failed:', error);
+    failure = describeDbFailure(error);
+  }
 
   const initial: JobInitial | undefined = editing
     ? {
@@ -44,6 +55,8 @@ export default async function AdminJobsPage({
           الفرص المعروضة في صفحة «فرص عمل». كل فرصة رابط خارجي يُفتح في تبويب جديد، ويمكن إضافة صورة لها.
         </p>
       </div>
+
+      {failure ? <DbFailureNotice failure={failure} what="فرص العمل" /> : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <Panel>
