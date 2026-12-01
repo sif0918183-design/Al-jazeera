@@ -149,14 +149,14 @@ async function main() {
     await prisma.job.createMany({
       data: [
         {
-          title: 'مسوّق/ة',
+          title: 'فرصة عمل في مجال التسويق',
           summary: 'فرصة عمل في مجال التسويق عبر منصة شريك. التفاصيل وشروط التقديم على صفحة الفرصة.',
           url: 'https://zoonasd.com/p/afraa-market.html',
           sortOrder: 1,
         },
         {
-          title: 'مركبة بسائق',
-          summary: 'خدمة مركبة بسائق عبر منصة شريك. التفاصيل على صفحة الخدمة.',
+          title: 'فرصة عمل سائقين',
+          summary: 'لكل من يملك مركبة: ركشة، سيارة صالون، شريحة، بوكس دبل كاب، في أي مكان في السودان في الولايات الآمنة.',
           url: 'https://tracka.zoonasd.com',
           sortOrder: 2,
         },
