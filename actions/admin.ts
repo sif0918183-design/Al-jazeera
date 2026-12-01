@@ -165,6 +165,7 @@ export async function saveStatementAction(_prev: ActionState, formData: FormData
     title: formData.get('title'),
     slug: formData.get('slug'),
     content: formData.get('content'),
+    coverImage: formData.get('coverImage') || null,
     issuedAt: formData.get('issuedAt'),
     publishedAt: formData.get('publishedAt') || null,
   });
@@ -203,6 +204,7 @@ export async function saveNewsAction(_prev: ActionState, formData: FormData): Pr
     slug: formData.get('slug'),
     excerpt: formData.get('excerpt'),
     content: formData.get('content'),
+    coverImage: formData.get('coverImage') || null,
     type: formData.get('type'),
     publishedAt: formData.get('publishedAt') || null,
   });

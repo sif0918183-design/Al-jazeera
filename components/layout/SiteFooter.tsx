@@ -1,12 +1,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Mail, MapPin } from 'lucide-react';
+import { Briefcase, Mail, MapPin, ShoppingBag } from 'lucide-react';
 import { nav, site } from '@/lib/i18n/ar';
 
 export function SiteFooter() {
   return (
     <footer className="mt-20 bg-ink-900 text-ink-100">
-      <div className="container-page grid gap-10 py-14 md:grid-cols-4">
+      <div className="container-page grid gap-10 py-14 md:grid-cols-5">
         <div className="md:col-span-2">
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/5 ring-1 ring-accent-400/40">
@@ -34,6 +34,39 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="mb-4 font-heading text-sm font-bold text-white">فرص عمل</p>
+          <ul className="space-y-3 text-sm text-ink-300">
+            <li>
+              <Link href="/jobs" className="flex items-start gap-2 hover:text-accent-300">
+                <Briefcase className="mt-0.5 h-4 w-4 text-accent-400" aria-hidden />
+                <span>الفرص المتاحة حالياً</span>
+              </Link>
+            </li>
+            <li className="text-xs leading-6 text-ink-400">
+              نعلن عن وظائف بالتعاون مع شركائنا، والتقديم يتم عبر رابط كل فرصة.
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p className="mb-4 font-heading text-sm font-bold text-white">المتجر</p>
+          <ul className="space-y-3 text-sm text-ink-300">
+            <li>
+              <a
+                href={site.storeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-2 hover:text-accent-300"
+              >
+                <ShoppingBag className="mt-0.5 h-4 w-4 text-accent-400" aria-hidden />
+                <span>متجر الحركة</span>
+              </a>
+            </li>
+            <li className="text-xs leading-6 text-ink-400">منتجات الحركة عبر متجر zoonasd.</li>
           </ul>
         </div>
 

@@ -59,6 +59,7 @@ npm run dev                    # http://localhost:3000
 | `APP_URL` | نعم | العنوان العام المستخدم في روابط التحقق وQR والبريد |
 | `FILE_ENCRYPTION_KEY` | نعم في الإنتاج | 32 بايت hex أو base64 — `openssl rand -hex 32`. **الرفع يفشل مغلقاً إن غاب** |
 | `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_REGION` / `S3_ENDPOINT` | نعم في الإنتاج | حاوية **خاصة** على Cloudflare R2 (أو أي خدمة متوافقة مع S3). القيم لا تُحفظ في المستودع إطلاقاً. بدونها يُستخدم تخزين محلي على القرص — غير صالح على Vercel |
+| `IMAGEKIT_URL_ENDPOINT` / `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` | نعم لإدارة المحتوى بالصور | صور الأخبار والبيانات وأقسام الصفحات وفرص العمل. الرابط العام `https://ik.imagekit.io/ns1fb5uyd` افتراضي؛ المفتاح الخاص يُستخدم على الخادم فقط لرفع الصور |
 | `RESEND_API_KEY` / `EMAIL_FROM` | مستحسن | إرسال رسائل التحقق والإشعارات |
 | `RATE_LIMIT_REDIS_URL` / `RATE_LIMIT_REDIS_TOKEN` | اختياري | Upstash Redis؛ بدونه يُستخدم حدّ محلي داخل الذاكرة |
 | `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | عند الـ seed | حساب المسؤول الأول |
@@ -89,6 +90,14 @@ npm run dev                    # http://localhost:3000
 - كل كائن يُشفَّر على مستوى التطبيق (AES-256-GCM) قبل الرفع، ويُقرأ فقط عبر `/api/files/<key>?token=…` برمز موقّع عمره 5 دقائق، بعد التحقق من الجلسة والصلاحية أو ملكية العضو للملف.
 - قاعدة البيانات تحفظ البيانات الوصفية فقط في جدول `StoredFile` (العضو، النوع، الاسم، المفتاح، الحجم، نوع MIME، وقت الرفع، من رفعه، الحالة، من راجعه ومتى). لا تُخزَّن أي بايتات ملفات في PostgreSQL.
 - قبل أول نشر: أنشئ الحاوية والمجلدات من لوحة Cloudflare، ثم `npx prisma migrate deploy` لإنشاء جدول `StoredFile`.
+
+### صور المحتوى على ImageKit
+
+- تُرفع صور الأخبار والبيانات وأقسام الصفحات وفرص العمل إلى ImageKit من لوحة الإدارة، وتُخزَّن في القاعدة كمسار فقط (`/tahrir/news/…`، `/tahrir/statements/…`، `/tahrir/pages/…`، `/tahrir/jobs/…`).
+- الرابط العام للصور: `https://ik.imagekit.io/ns1fb5uyd`، ويُبنى رابط العرض في الخادم مع تحويلات جاهزة (قص وتصغير) عبر `imagekitUrl()` في `lib/imagekit.ts`.
+- مفاتيح ImageKit: Private API Key من *Developer Options → API Keys*. تُضاف إلى Vercel كمتغيرات بيئة (Production وPreview). عند غيابها يظهر في النموذج «خدمة الصور غير مهيأة» ولا يُحفظ المحتوى بصورة ناقصة.
+- مستندات الهوية وإيصالات الدفع تبقى على R2 الخاص؛ لا تُرفع إطلاقاً إلى حاوية ImageKit العامة.
+- للصور الخارجية يُضاف المضيف إلى `images.remotePatterns` وإلى `img-src` في `next.config.ts`. ImageKit مُضاف مسبقاً.
 
 ### توليد سلاسل الاتصال من رابط المشروع (بدون ترميز يدوي)
 

@@ -1,6 +1,6 @@
-import type { Event, MembershipPlan, NewsPost, Statement } from '@prisma/client';
+import type { Event, Job, MembershipPlan, NewsPost, Page, PageSection, Statement } from '@prisma/client';
 import { prisma, withDbFallback } from '@/lib/db';
-import { demoBank, demoEvents, demoNews, demoPlans, demoStatements } from '@/content/demo';
+import { demoBank, demoEvents, demoJobs, demoNews, demoPlans, demoStatements } from '@/content/demo';
 
 export type StatementView = {
   id: string;
@@ -11,6 +11,7 @@ export type StatementView = {
   issuedAt: Date;
   publishedAt: Date | null;
   pdfUrl: string | null;
+  coverImage: string | null;
 };
 
 export type NewsView = {
@@ -21,6 +22,7 @@ export type NewsView = {
   content: string;
   type: string;
   publishedAt: Date | null;
+  coverImage: string | null;
 };
 
 export type EventView = {
@@ -50,6 +52,7 @@ const toStatementView = (statement: Statement): StatementView => ({
   issuedAt: statement.issuedAt,
   publishedAt: statement.publishedAt,
   pdfUrl: statement.pdfUrl,
+  coverImage: statement.coverImage,
 });
 
 const toNewsView = (post: NewsPost): NewsView => ({
@@ -60,6 +63,7 @@ const toNewsView = (post: NewsPost): NewsView => ({
   content: post.content,
   type: post.type,
   publishedAt: post.publishedAt,
+  coverImage: post.coverImage,
 });
 
 const toEventView = (event: Event): EventView => ({
@@ -74,6 +78,7 @@ const fallbackStatements: StatementView[] = demoStatements.map((item) => ({
   ...item,
   issuedAt: new Date(item.issuedAt),
   publishedAt: new Date(item.publishedAt),
+  coverImage: null,
 }));
 
 const fallbackNews: NewsView[] = demoNews.map((item) => ({
@@ -84,6 +89,7 @@ const fallbackNews: NewsView[] = demoNews.map((item) => ({
   content: item.content,
   type: item.type,
   publishedAt: new Date(item.publishedAt),
+  coverImage: null,
 }));
 
 const fallbackEvents: EventView[] = demoEvents.map((item) => ({
@@ -260,5 +266,85 @@ export async function getSiteSettings(): Promise<Record<string, string>> {
       return Object.fromEntries(rows.map((row) => [row.key, row.value]));
     },
     {},
+  );
+}
+
+export type PageView = {
+  slug: string;
+  title: string;
+  intro: string;
+  imageKey: string | null;
+};
+
+export type PageSectionView = {
+  id: string;
+  title: string;
+  body: string;
+  imageKey: string | null;
+};
+
+export type JobView = {
+  id: string;
+  title: string;
+  summary: string | null;
+  url: string;
+  imageKey: string | null;
+};
+
+const toPageView = (page: Page): PageView => ({
+  slug: page.slug,
+  title: page.title,
+  intro: page.content,
+  imageKey: page.imageKey,
+});
+
+const toPageSectionView = (section: PageSection): PageSectionView => ({
+  id: section.id,
+  title: section.title,
+  body: section.body,
+  imageKey: section.imageKey,
+});
+
+const toJobView = (job: Job): JobView => ({
+  id: job.id,
+  title: job.title,
+  summary: job.summary,
+  url: job.url,
+  imageKey: job.imageKey,
+});
+
+export async function getPage(slug: string): Promise<PageView | null> {
+  return withDbFallback(
+    async () => {
+      const page = await prisma.page.findUnique({ where: { slug } });
+      return page ? toPageView(page) : null;
+    },
+    null,
+  );
+}
+
+export async function getPageSections(slug: string): Promise<PageSectionView[]> {
+  return withDbFallback(
+    async () => {
+      const sections = await prisma.pageSection.findMany({
+        where: { page: slug, published: true },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      });
+      return sections.map(toPageSectionView);
+    },
+    [],
+  );
+}
+
+export async function getJobs(): Promise<JobView[]> {
+  return withDbFallback(
+    async () => {
+      const jobs = await prisma.job.findMany({
+        where: { published: true },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      });
+      return jobs.map(toJobView);
+    },
+    demoJobs.map((job) => ({ ...job })),
   );
 }

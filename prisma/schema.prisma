@@ -190,6 +190,7 @@ model Statement {
   slug        String    @unique
   content     String
   pdfUrl      String?
+  coverImage  String?
   issuedAt    DateTime
   publishedAt DateTime?
   createdAt   DateTime  @default(now())
@@ -215,8 +216,41 @@ model Page {
   slug        String    @unique
   title       String
   content     String
+  imageKey    String?
   publishedAt DateTime?
   updatedAt   DateTime  @updatedAt
+}
+
+/// Editable block inside a static page (about, program). The public page renders
+/// these rows in order and falls back to the built-in copy when none exist.
+model PageSection {
+  id        String   @id @default(cuid())
+  page      String
+  title     String
+  body      String
+  imageKey  String?
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([page, published, sortOrder])
+}
+
+/// External job opening announced from the admin panel. Applications happen on
+/// the partner site, so a row is a title, a summary and a destination URL.
+model Job {
+  id        String   @id @default(cuid())
+  title     String
+  summary   String?
+  url       String
+  imageKey  String?
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, sortOrder])
 }
 
 model VolunteerApplication {
