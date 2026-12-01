@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 export default async function ProgramPage() {
   const [page, sections] = await Promise.all([getPage('program'), getPageSections('program')]);
   const heroImage = imagekitUrl(page?.imageKey, 'w-1200,h-600,fo-auto');
+  const pendingSections = program.filter((section) => !section.body && section.points.length === 0).length;
 
   return (
     <>
@@ -38,10 +39,9 @@ export default async function ProgramPage() {
           <div className="prose-ar rounded-2xl border border-ink-100 bg-white p-6 shadow-soft" dangerouslySetInnerHTML={{ __html: page.intro }} />
         ) : null}
 
-        {sections.length === 0 ? (
-          <Alert tone="warning" title="النصوص قيد الإعداد">
-            هذا القسم يعرض الهيكل النهائي للبرنامج. النصوص التفصيلية ستُضاف من لوحة الإدارة عند اعتمادها رسمياً من
-            الحركة.
+        {sections.length === 0 && pendingSections > 0 ? (
+          <Alert tone="warning" title="بعض النصوص قيد الإعداد">
+            الأقسام المعتمدة رسمياً من الحركة معروضة أدناه، وما تبقّى يُضاف من لوحة الإدارة عند اعتماده.
           </Alert>
         ) : null}
 
@@ -83,9 +83,11 @@ export default async function ProgramPage() {
                   </div>
                   <div>
                     <h2 className="text-xl">{section.title}</h2>
-                    <p className="mt-3 rounded-xl border border-dashed border-ink-200 bg-surface-muted/40 p-4 text-sm leading-8 text-ink-500">
-                      {section.body}
-                    </p>
+                    {section.body ? (
+                      <p className="mt-3 rounded-xl border border-dashed border-ink-200 bg-surface-muted/40 p-4 text-sm leading-8 text-ink-500">
+                        {section.body}
+                      </p>
+                    ) : null}
                     {section.points.length > 0 ? (
                       <ul className="mt-4 list-disc space-y-2 ps-6 text-sm leading-7 text-ink-700">
                         {section.points.map((point) => (
