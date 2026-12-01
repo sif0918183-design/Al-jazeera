@@ -1,4 +1,4 @@
-import DOMPurify from 'isomorphic-dompurify';
+import sanitize from 'sanitize-html';
 
 const ALLOWED_TAGS = [
   'p',
@@ -28,11 +28,18 @@ const ALLOWED_TAGS = [
 ];
 
 export function sanitizeHtml(html: string): string {
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS,
-    ALLOWED_ATTR: ['href', 'title', 'target', 'rel', 'dir'],
-    FORBID_ATTR: ['style', 'onerror', 'onload'],
-    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|\/)/i,
+  return sanitize(html, {
+    allowedTags: ALLOWED_TAGS,
+    allowedAttributes: { a: ['href', 'title', 'target', 'rel', 'dir'], '*': ['dir'] },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowedSchemesAppliedToAttributes: ['href'],
+    allowProtocolRelative: false,
+    transformTags: {
+      a: (tagName, attribs) =>
+        attribs.target === '_blank'
+          ? { tagName, attribs: { ...attribs, rel: 'noopener noreferrer' } }
+          : { tagName, attribs },
+    },
   });
 }
 

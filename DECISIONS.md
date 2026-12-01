@@ -66,3 +66,4 @@
 | مفاتيح Supabase | `SUPABASE_ANON_KEY` و`SERVICE_ROLE_KEY` لا تُستخدم للاتصال بقاعدة البيانات | هذه مفاتيح PostgREST/Storage، ولا تُشتق منها كلمة مرور Postgres؛ طبقة البيانات كلها Prisma على اتصال مباشر |
 | توليد سلاسل الاتصال | `npm run db:url` يبني `DATABASE_URL` و`DIRECT_URL` من `SUPABASE_URL` + كلمة مرور القاعدة ويكتبهما في `.env.local` | يمنع أخطاء ترميز كلمة المرور ويلغي التجميع اليدوي للمضيف والمنفذ |
 | `DIRECT_URL` على Vercel | غير مطلوب وقت التشغيل (تحقّقنا: Prisma Client يعمل بدونه) | الترحيلات تُنفَّذ من بيئة تطوير، فلا حاجة لتمرير اتصال DDL إلى الاستضافة |
+| تنقية HTML | `sanitize-html` بدل `isomorphic-dompurify` | الأخيرة تجرّ `jsdom` إلى حزمة الخادم، و`jsdom` يستدعي وحدة ESM بـ `require` فينهار كل مسار إداري على Vercel بـ ERR_REQUIRE_ESM؛ البديل نقي بلا DOM وبلا مشكلة ESM |

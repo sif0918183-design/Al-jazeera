@@ -78,6 +78,7 @@ async function upsertMember(input: {
   tier: Tier;
   membershipNo: string;
   phone: string;
+  resetPassword?: boolean;
 }) {
   const passwordHash = await hash(input.password, ARGON_OPTIONS);
   return prisma.member.upsert({
@@ -106,6 +107,9 @@ async function upsertMember(input: {
       accountStatus: 'ACTIVE',
       emailVerified: new Date(),
       tier: input.tier,
+      // Re-seeding must not silently overwrite a password that the owner has
+      // already changed; rotating it is an explicit opt-in.
+      ...(input.resetPassword ? { passwordHash } : {}),
     },
   });
 }
@@ -133,6 +137,7 @@ async function main() {
     tier: 'SUPPORTER',
     membershipNo: 'TJ-2026-000001',
     phone: '+249900000001',
+    resetPassword: process.env.SEED_SUPER_ADMIN_RESET_PASSWORD === 'true',
   });
 
   const demo = await upsertMember({
