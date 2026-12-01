@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { about, placeholder } from '@/content/placeholders';
+import { about, type AboutItem } from '@/content/placeholders';
 import { site } from '@/lib/i18n/ar';
 import { imagekitUrl } from '@/lib/imagekit';
 import { getPage, getPageSections } from '@/server/services/content';
@@ -15,9 +15,23 @@ export const metadata: Metadata = {
   description: 'التعريف بحركة تحرير الجزيرة – السودان ورسالتها ورؤيتها وقيادتها.',
 };
 
+function ItemList({ items }: { items: AboutItem[] }) {
+  return (
+    <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+      {items.map((item) => (
+        <li key={item.title} className="rounded-2xl border border-ink-100 bg-white p-5 shadow-soft">
+          <p className="font-heading text-base font-bold text-primary-700">{item.title}</p>
+          <p className="mt-2 text-sm leading-8 text-ink-500">{item.body}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default async function AboutPage() {
   const [page, sections] = await Promise.all([getPage('about'), getPageSections('about')]);
   const heroImage = imagekitUrl(page?.imageKey, 'w-1200,h-600,fo-auto');
+  const leader = about.leadership[0];
 
   return (
     <>
@@ -71,37 +85,48 @@ export default async function AboutPage() {
             ))
           ) : (
             <>
-              <section className="grid gap-5 sm:grid-cols-2">
-                {[
-                  { title: 'الرسالة', body: about.mission },
-                  { title: 'الرؤية', body: about.vision },
-                ].map((item) => (
-                  <Panel key={item.title} className="border-s-4 border-s-accent-400">
-                    <h3 className="text-lg">{item.title}</h3>
-                    <p className="mt-3 text-sm leading-8 text-ink-500">{item.body}</p>
-                  </Panel>
-                ))}
+              <section>
+                <h2 className="text-2xl">الرسالة</h2>
+                <Panel className="mt-4 border-s-4 border-s-accent-400">
+                  <p className="text-sm leading-8 text-ink-500">{about.mission}</p>
+                </Panel>
+              </section>
+
+              <section>
+                <h2 className="text-2xl">الرؤية</h2>
+                <ItemList items={about.vision} />
               </section>
 
               <section>
                 <h2 className="text-2xl">السياق والدوافع</h2>
-                <p className="mt-4 rounded-2xl border border-dashed border-ink-200 bg-white/60 p-6 text-sm leading-8 text-ink-500">
-                  {about.context}
-                </p>
+                <p className="mt-3 text-sm leading-8 text-ink-500">{about.contextIntro}</p>
+                <ItemList items={about.context} />
               </section>
 
               <section>
                 <h2 className="text-2xl">القيادة</h2>
                 <div className="mt-5 flex flex-col gap-5 rounded-2xl border border-ink-100 bg-white p-6 shadow-soft sm:flex-row sm:items-center">
                   <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary-50 font-heading text-2xl font-extrabold text-primary-600">
-                    م.ب
+                    {leader?.initials}
                   </div>
                   <div>
-                    <h3 className="text-lg">{about.leadership[0]?.name}</h3>
-                    <p className="text-sm font-semibold text-accent-600">{about.leadership[0]?.role}</p>
-                    <p className="mt-2 text-sm leading-7 text-ink-500">{placeholder}</p>
+                    <h3 className="text-lg">{leader?.name}</h3>
+                    <p className="text-sm font-semibold text-accent-600">{leader?.role}</p>
                   </div>
                 </div>
+              </section>
+
+              <section>
+                <h2 className="text-2xl">التزامات الحركة</h2>
+                <ItemList items={about.commitments} />
+              </section>
+
+              <section>
+                <h2 className="text-2xl">النداء الختامي</h2>
+                <blockquote className="mt-4 rounded-2xl bg-primary-500 p-6 text-sm leading-8 text-primary-50">
+                  <p className="font-heading text-base text-white">{about.closing}</p>
+                  <footer className="mt-4 text-xs text-accent-300">{site.slogan}</footer>
+                </blockquote>
               </section>
             </>
           )}
