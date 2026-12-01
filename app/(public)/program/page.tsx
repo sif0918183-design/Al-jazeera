@@ -83,11 +83,7 @@ export default async function ProgramPage() {
                   </div>
                   <div>
                     <h2 className="text-xl">{section.title}</h2>
-                    {section.body ? (
-                      <p className="mt-3 rounded-xl border border-dashed border-ink-200 bg-surface-muted/40 p-4 text-sm leading-8 text-ink-500">
-                        {section.body}
-                      </p>
-                    ) : null}
+                    {section.body ? <p className="mt-2 text-sm text-ink-500">{section.body}</p> : null}
                     {section.points.length > 0 ? (
                       <ul className="mt-4 list-disc space-y-2 ps-6 text-sm leading-7 text-ink-700">
                         {section.points.map((point) => (
