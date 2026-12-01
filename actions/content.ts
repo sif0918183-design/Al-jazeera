@@ -10,9 +10,16 @@ import { sanitizeUpload } from '@/lib/files';
 import { IMAGEKIT_FOLDERS, imagekitErrorMessage, isImagekitUnavailable, uploadImage } from '@/lib/imagekit';
 import { jobSchema, pageSchema, pageSectionSchema } from '@/lib/validation';
 import { ui } from '@/lib/i18n/ar';
+import { describeDbFailure } from '@/lib/db-errors';
 import type { ActionState } from './types';
 
 export type UploadState = { ok: boolean; path?: string; url?: string; message?: string };
+
+function dbFailureState(error: unknown, label: string): ActionState {
+  console.error(`[${label}] write failed:`, error);
+  const failure = describeDbFailure(error);
+  return { ok: false, message: failure.hint ? `${failure.message} الخطوة المطلوبة: ${failure.hint}` : failure.message };
+}
 
 const FOLDERS = {
   news: IMAGEKIT_FOLDERS.news,
@@ -76,21 +83,25 @@ export async function savePageAction(_prev: ActionState, formData: FormData): Pr
     imageKey: parsed.data.imageKey || null,
     publishedAt: new Date(),
   };
-  await prisma.page.upsert({
-    where: { slug: parsed.data.slug },
-    update: data,
-    create: { slug: parsed.data.slug, ...data },
-  });
+  try {
+    await prisma.page.upsert({
+      where: { slug: parsed.data.slug },
+      update: data,
+      create: { slug: parsed.data.slug, ...data },
+    });
 
-  await recordAudit({
-    actorId: admin.id,
-    actorRole: admin.role,
-    action: 'PAGE_UPDATED',
-    targetType: 'Page',
-    targetId: parsed.data.slug,
-    details: {},
-    ...requestMeta(await headers()),
-  });
+    await recordAudit({
+      actorId: admin.id,
+      actorRole: admin.role,
+      action: 'PAGE_UPDATED',
+      targetType: 'Page',
+      targetId: parsed.data.slug,
+      details: {},
+      ...requestMeta(await headers()),
+    });
+  } catch (error) {
+    return dbFailureState(error, 'savePageAction');
+  }
 
   revalidatePath(`/${parsed.data.slug}`);
   revalidatePath('/admin/pages');
@@ -121,18 +132,22 @@ export async function savePageSectionAction(_prev: ActionState, formData: FormDa
     published: parsed.data.published,
   };
 
-  if (id) await prisma.pageSection.update({ where: { id }, data });
-  else await prisma.pageSection.create({ data });
+  try {
+    if (id) await prisma.pageSection.update({ where: { id }, data });
+    else await prisma.pageSection.create({ data });
 
-  await recordAudit({
-    actorId: admin.id,
-    actorRole: admin.role,
-    action: id ? 'PAGE_SECTION_UPDATED' : 'PAGE_SECTION_CREATED',
-    targetType: 'PageSection',
-    targetId: id || parsed.data.title,
-    details: { page: parsed.data.page },
-    ...requestMeta(await headers()),
-  });
+    await recordAudit({
+      actorId: admin.id,
+      actorRole: admin.role,
+      action: id ? 'PAGE_SECTION_UPDATED' : 'PAGE_SECTION_CREATED',
+      targetType: 'PageSection',
+      targetId: id || parsed.data.title,
+      details: { page: parsed.data.page },
+      ...requestMeta(await headers()),
+    });
+  } catch (error) {
+    return dbFailureState(error, 'savePageSectionAction');
+  }
 
   revalidatePath(`/${parsed.data.page}`);
   revalidatePath('/admin/pages');
@@ -185,18 +200,22 @@ export async function saveJobAction(_prev: ActionState, formData: FormData): Pro
     published: parsed.data.published,
   };
 
-  if (id) await prisma.job.update({ where: { id }, data });
-  else await prisma.job.create({ data });
+  try {
+    if (id) await prisma.job.update({ where: { id }, data });
+    else await prisma.job.create({ data });
 
-  await recordAudit({
-    actorId: admin.id,
-    actorRole: admin.role,
-    action: id ? 'JOB_UPDATED' : 'JOB_CREATED',
-    targetType: 'Job',
-    targetId: id || parsed.data.title,
-    details: { url: parsed.data.url },
-    ...requestMeta(await headers()),
-  });
+    await recordAudit({
+      actorId: admin.id,
+      actorRole: admin.role,
+      action: id ? 'JOB_UPDATED' : 'JOB_CREATED',
+      targetType: 'Job',
+      targetId: id || parsed.data.title,
+      details: { url: parsed.data.url },
+      ...requestMeta(await headers()),
+    });
+  } catch (error) {
+    return dbFailureState(error, 'saveJobAction');
+  }
 
   revalidatePath('/jobs');
   revalidatePath('/admin/jobs');

@@ -22,17 +22,22 @@ export const prisma = new Proxy({} as PrismaClient, {
 
 export const isDatabaseConfigured = flags.database;
 
+let fallbackReported = false;
+
 /**
  * Runs a database read and falls back to static content when the database is
  * not configured (preview deployments, CI builds, first deploy on Vercel).
+ * A read that fails on a configured database is logged once per instance so the
+ * cause shows up in the host logs instead of only on the page.
  */
 export async function withDbFallback<T>(query: () => Promise<T>, fallback: T): Promise<T> {
   if (!flags.database) return fallback;
   try {
     return await query();
   } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn('[db] falling back to static content:', (error as Error).message);
+    if (!fallbackReported) {
+      fallbackReported = true;
+      console.error('[db] falling back to static content:', error instanceof Error ? error.message : error);
     }
     return fallback;
   }

@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/Badge';
 import { NewsForm, StatementForm, type NewsInitial, type StatementInitial } from '@/components/forms/ContentForms';
 import { formatDate } from '@/lib/utils';
 import { imagekitUrl } from '@/lib/imagekit';
+import { describeDbFailure } from '@/lib/db-errors';
+import { DbFailureNotice } from '@/components/admin/DbFailureNotice';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,12 +24,23 @@ export default async function AdminContentPage({
   await requireAdminAccess('content:manage');
   const { editStatement, editNews } = await searchParams;
 
-  const [statements, news, statementToEdit, newsToEdit] = await Promise.all([
-    prisma.statement.findMany({ orderBy: { issuedAt: 'desc' }, take: 50 }),
-    prisma.newsPost.findMany({ orderBy: { publishedAt: 'desc' }, take: 50 }),
-    editStatement ? prisma.statement.findUnique({ where: { id: editStatement } }) : null,
-    editNews ? prisma.newsPost.findUnique({ where: { id: editNews } }) : null,
-  ]);
+  let statements: Awaited<ReturnType<typeof prisma.statement.findMany>> = [];
+  let news: Awaited<ReturnType<typeof prisma.newsPost.findMany>> = [];
+  let statementToEdit: Awaited<ReturnType<typeof prisma.statement.findUnique>> = null;
+  let newsToEdit: Awaited<ReturnType<typeof prisma.newsPost.findUnique>> = null;
+  let failure: ReturnType<typeof describeDbFailure> | null = null;
+
+  try {
+    [statements, news, statementToEdit, newsToEdit] = await Promise.all([
+      prisma.statement.findMany({ orderBy: { issuedAt: 'desc' }, take: 50 }),
+      prisma.newsPost.findMany({ orderBy: { publishedAt: 'desc' }, take: 50 }),
+      editStatement ? prisma.statement.findUnique({ where: { id: editStatement } }) : null,
+      editNews ? prisma.newsPost.findUnique({ where: { id: editNews } }) : null,
+    ]);
+  } catch (error) {
+    console.error('[admin/content] reading content failed:', error);
+    failure = describeDbFailure(error);
+  }
 
   const statementInitial: StatementInitial | undefined = statementToEdit
     ? {
@@ -64,6 +77,8 @@ export default async function AdminContentPage({
           الصفحات العامة.
         </p>
       </div>
+
+      {failure ? <DbFailureNotice failure={failure} what="المحتوى" /> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div id="statement-form">
