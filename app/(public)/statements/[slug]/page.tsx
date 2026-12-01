@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/utils';
 import { site } from '@/lib/i18n/ar';
 import { Badge } from '@/components/ui/Badge';
 import { escapeText } from '@/lib/sanitize';
+import { imagekitUrl } from '@/lib/imagekit';
 
 export const revalidate = 120;
 
@@ -57,6 +58,16 @@ export default async function StatementPage({ params }: { params: Promise<{ slug
       </div>
 
       <article className="container-page max-w-3xl py-12">
+        {statement.coverImage ? (
+          <div className="mb-8 overflow-hidden rounded-2xl border border-ink-100 bg-surface-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imagekitUrl(statement.coverImage, 'w-1200,h-675,fo-auto')}
+              alt={statement.title}
+              className="h-auto w-full object-cover"
+            />
+          </div>
+        ) : null}
         <div className="prose-ar whitespace-pre-line">{statement.content}</div>
 
         {statement.pdfUrl ? (

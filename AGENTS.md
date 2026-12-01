@@ -27,3 +27,14 @@
 ## ملاحظات تشغيل
 
 - لا تُضِف حزماً تعتمد على DOM (`jsdom`, `isomorphic-dompurify`) إلى مسار الخادم: فشل `require()` لوحدة ESM يظهر على Vercel فقط (ERR_REQUIRE_ESM) ويسقط صفحات `/admin` بـ 500. تنقية HTML تتم عبر `sanitize-html` في `lib/sanitize.ts`.
+
+## المحتوى والصور (ImageKit)
+
+- صور المحتوى العام (أخبار، بيانات، أقسام صفحات، فرص عمل) تُرفع إلى ImageKit وتُخزَّن في القاعدة كمسار فقط (`imageKey` / `coverImage`). لا تُخزَّن بايتات ولا روابط موقّعة.
+- لبناء رابط عرض استخدم `imagekitUrl(key, 'w-600,h-352,fo-auto')` من `lib/imagekit.ts`؛ المكوّنات العامة تستخدم `<img>` مع `loading="lazy"` (المضيف في `images.remotePatterns` و`img-src`).
+- الرفع يتم من إجراءات الخادم فقط عبر `uploadImage(file, folder)`؛ المجلدات في `IMAGEKIT_FOLDERS`. عند غياب `IMAGEKIT_PRIVATE_KEY` يرمي `IMAGEKIT_NOT_CONFIGURED` ويظهر نصه العربي في النموذج.
+- ملفات الهوية والإيصالات لا تُرفع إلى ImageKit إطلاقاً: تبقى على R2 المشفّر عبر `/api/files`.
+- صفحتا «من نحن» و«البرنامج» تقرآن `Page`/`PageSection`؛ عند غياب الأقسام تُعرض نصوص `content/placeholders.ts`. لا تكتب نصاً سياسياً من عندك.
+- صفحة `/jobs` ديناميكية إلزامياً (`force-dynamic`)؛ عند فراغ القاعدة تُعرض `demoJobs` من `content/demo.ts` بدل صفحة فارغة.
+- بعد أي تعديل محتوى من الإدارة يُستدعى `revalidatePath` للصفحة العامة المقابلة؛ أضِفه عند إنشاء مسارات محتوى جديدة.
+

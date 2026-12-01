@@ -156,3 +156,21 @@ export const demoBank = {
   currency: 'SDG',
   method: 'تحويل يدوي',
 };
+
+/** Two openings that are actually live; shown when no database is connected. */
+export const demoJobs = [
+  {
+    id: 'demo-job-marketing',
+    title: 'مسوّق/ة',
+    summary: 'فرصة عمل في مجال التسويق عبر منصة شريك. التفاصيل وشروط التقديم على صفحة الفرصة.',
+    url: 'https://zoonasd.com/p/afraa-market.html',
+    imageKey: null,
+  },
+  {
+    id: 'demo-job-driver',
+    title: 'مركبة بسائق',
+    summary: 'خدمة مركبة بسائق عبر منصة شريك. التفاصيل على صفحة الخدمة.',
+    url: 'https://tracka.zoonasd.com',
+    imageKey: null,
+  },
+] as const;

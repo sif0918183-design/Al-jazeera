@@ -17,6 +17,11 @@ export const env = {
   resendApiKey: process.env.RESEND_API_KEY ?? '',
   rateLimitUrl: process.env.RATE_LIMIT_REDIS_URL ?? '',
   rateLimitToken: process.env.RATE_LIMIT_REDIS_TOKEN ?? '',
+  imagekit: {
+    urlEndpoint: (process.env.IMAGEKIT_URL_ENDPOINT?.trim() || 'https://ik.imagekit.io/ns1fb5uyd').replace(/\/+$/, ''),
+    publicKey: process.env.IMAGEKIT_PUBLIC_KEY?.trim() ?? '',
+    privateKey: process.env.IMAGEKIT_PRIVATE_KEY?.trim() ?? '',
+  },
   s3: {
     accessKey: firstSet('S3_ACCESS_KEY', 'S3_ACCESS_KEY_ID', 'R2_ACCESS_KEY_ID', 'AWS_ACCESS_KEY_ID'),
     secretKey: firstSet('S3_SECRET_KEY', 'S3_SECRET_ACCESS_KEY', 'R2_SECRET_ACCESS_KEY', 'AWS_SECRET_ACCESS_KEY'),
@@ -29,6 +34,7 @@ export const env = {
 export const flags = {
   database: env.databaseUrl.length > 0,
   storage: Boolean(env.s3.bucket && env.s3.accessKey && env.s3.secretKey),
+  imagekit: env.imagekit.privateKey.length > 0,
   email: env.resendApiKey.length > 0,
   encryption: env.fileEncryptionKey.length >= 32,
   remoteRateLimit: Boolean(env.rateLimitUrl),

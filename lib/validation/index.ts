@@ -133,6 +133,7 @@ export const statementSchema = z.object({
     .max(120)
     .regex(/^[\p{L}\p{N}-]+$/u, 'الرابط يجب أن يحتوي حروفاً وأرقاماً وشرطات فقط'),
   content: z.string().trim().min(20).max(50_000),
+  coverImage: z.string().trim().max(400).optional().nullable(),
   issuedAt: z.coerce.date(),
   publishedAt: z.coerce.date().optional().nullable(),
 });
@@ -148,7 +149,46 @@ export const newsSchema = z.object({
   excerpt: z.string().trim().min(10).max(300),
   content: z.string().trim().min(20).max(50_000),
   type: z.enum(['NEWS', 'PRESS_RELEASE', 'EVENT']),
+  coverImage: z.string().trim().max(400).optional().nullable(),
   publishedAt: z.coerce.date().optional().nullable(),
+});
+
+const mediaPath = z
+  .string()
+  .trim()
+  .max(400)
+  .refine((value) => value === '' || value.startsWith('/') || /^https:\/\//i.test(value), {
+    message: 'مسار الصورة غير صحيح',
+  });
+
+export const pageSchema = z.object({
+  slug: z.enum(['about', 'program']),
+  title: z.string().trim().min(3).max(160),
+  intro: z.string().trim().max(20_000).default(''),
+  imageKey: mediaPath.optional().nullable(),
+});
+
+export const pageSectionSchema = z.object({
+  page: z.enum(['about', 'program']),
+  title: z.string().trim().min(2).max(160),
+  body: z.string().trim().min(1).max(20_000),
+  imageKey: mediaPath.optional().nullable(),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  published: z.boolean().default(true),
+});
+
+export const jobSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  summary: z.string().trim().max(600).optional().nullable(),
+  url: z
+    .string()
+    .trim()
+    .min(8)
+    .max(400)
+    .refine((value) => /^https:\/\/[^\s]+$/i.test(value), { message: 'الرابط يجب أن يبدأ بـ https://' }),
+  imageKey: mediaPath.optional().nullable(),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  published: z.boolean().default(true),
 });
 
 export const settingsSchema = z.object({

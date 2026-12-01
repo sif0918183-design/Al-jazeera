@@ -6,7 +6,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://ik.imagekit.io",
   "font-src 'self' data:",
   "connect-src 'self'",
   "frame-ancestors 'none'",
@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['sharp', '@node-rs/argon2'],
   images: {
     localPatterns: [{ pathname: '/brand/**' }, { pathname: '/api/cards/**' }],
+    remotePatterns: [{ protocol: 'https', hostname: 'ik.imagekit.io' }],
   },
   experimental: {
     serverActions: { bodySizeLimit: '6mb' },

@@ -6,6 +6,7 @@ export const site = {
   founded: 'أكتوبر 2024م',
   founder: 'د. موسى بكري الحاج عبدالله',
   domain: 'tahriraljazira.sd',
+  storeUrl: 'https://zoonasd.com',
 } as const;
 
 export const nav = [

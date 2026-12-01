@@ -1,14 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, FileText, ShieldCheck, Users } from 'lucide-react';
-import { getNews, getPlans, getStatements, getUpcomingEvents } from '@/server/services/content';
+import { getNews, getStatements, getUpcomingEvents } from '@/server/services/content';
 import { site, ui } from '@/lib/i18n/ar';
 import { about } from '@/content/placeholders';
 import { ButtonLink } from '@/components/ui/Button';
 import { SectionHeading, EmptyState } from '@/components/ui/Surface';
 import { StatementCard } from '@/components/cards/StatementCard';
 import { NewsCard } from '@/components/cards/NewsCard';
-import { PlanCard } from '@/components/cards/PlanCard';
 import { formatDate } from '@/lib/utils';
 
 export const revalidate = 300;
@@ -35,10 +34,9 @@ const pillars = [
 ];
 
 export default async function HomePage() {
-  const [statements, news, plans, events] = await Promise.all([
+  const [statements, news, events] = await Promise.all([
     getStatements({ limit: 3 }),
     getNews({ limit: 3 }),
-    getPlans(),
     getUpcomingEvents(2),
   ]);
 
@@ -191,29 +189,6 @@ export default async function HomePage() {
             ))}
           </div>
         )}
-      </section>
-
-      <section className="relative overflow-hidden bg-surface-muted/60 py-16">
-        <div className="container-page">
-          <SectionHeading
-            eyebrow="العضوية"
-            title="فئات العضوية"
-            description="العضوية الأساسية مجانية. الفئات المدفوعة اختيارية وتمنح مزايا خدمية فقط، ولا تمنح أي صلاحيات سياسية."
-            action={
-              <ButtonLink href="/membership" variant="outline" size="sm">
-                تفاصيل العضوية
-              </ButtonLink>
-            }
-          />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {plans.map((plan) => (
-              <PlanCard key={plan.tier} plan={plan} featured={plan.tier === 'ORGANIZED'} />
-            ))}
-          </div>
-          <p className="mt-6 text-xs leading-6 text-ink-500">
-            * الأسعار والمدد قابلة للتعديل من لوحة الإدارة. الدفع يتم بتحويل بنكي يدوي ويُراجع من المسؤول المالي.
-          </p>
-        </div>
       </section>
 
       {events.length > 0 ? (

@@ -127,6 +127,26 @@ async function main() {
     await prisma.siteSetting.upsert({ where: { key }, update: {}, create: { key, value } });
   }
 
+  // Jobs are seeded once so a re-run never duplicates them; admins edit them later.
+  if ((await prisma.job.count()) === 0) {
+    await prisma.job.createMany({
+      data: [
+        {
+          title: 'مسوّق/ة',
+          summary: 'فرصة عمل في مجال التسويق عبر منصة شريك. التفاصيل وشروط التقديم على صفحة الفرصة.',
+          url: 'https://zoonasd.com/p/afraa-market.html',
+          sortOrder: 1,
+        },
+        {
+          title: 'مركبة بسائق',
+          summary: 'خدمة مركبة بسائق عبر منصة شريك. التفاصيل على صفحة الخدمة.',
+          url: 'https://tracka.zoonasd.com',
+          sortOrder: 2,
+        },
+      ],
+    });
+  }
+
   const adminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@tahriraljazira.sd';
   const adminPassword = process.env.SEED_SUPER_ADMIN_PASSWORD ?? 'ChangeMe#2026';
   await upsertMember({

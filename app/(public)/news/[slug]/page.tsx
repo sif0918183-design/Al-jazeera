@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { getNewsBySlug } from '@/server/services/content';
 import { formatDate } from '@/lib/utils';
 import { site } from '@/lib/i18n/ar';
+import { imagekitUrl } from '@/lib/imagekit';
 
 export const revalidate = 120;
 
@@ -49,6 +50,16 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
       </div>
 
       <article className="container-page max-w-3xl py-12">
+        {post.coverImage ? (
+          <div className="mb-8 overflow-hidden rounded-2xl border border-ink-100 bg-surface-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imagekitUrl(post.coverImage, 'w-1200,h-675,fo-auto')}
+              alt={post.title}
+              className="h-auto w-full object-cover"
+            />
+          </div>
+        ) : null}
         <p className="rounded-2xl bg-surface-muted/60 p-5 text-sm leading-8 text-ink-700">{post.excerpt}</p>
         <div className="prose-ar mt-8 whitespace-pre-line">{post.content}</div>
       </article>
