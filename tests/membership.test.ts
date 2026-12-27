@@ -6,7 +6,7 @@ const past = new Date(Date.now() - 86_400_000);
 
 const paidBase = {
   accountStatus: 'ACTIVE',
-  tier: 'ORGANIZED',
+  tier: 'ACTIVE',
   tierExpiresAt: future,
   planIncludesCard: true,
 };
