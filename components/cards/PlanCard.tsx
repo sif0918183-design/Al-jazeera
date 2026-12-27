@@ -48,7 +48,7 @@ export function PlanCard({ plan, featured = false }: { plan: PlanView; featured?
       </ul>
 
       <ButtonLink
-        href={plan.priceSdg === 0 ? '/register' : '/dashboard/payment'}
+        href={plan.priceSdg === 0 ? '/dashboard/card' : '/dashboard/payment'}
         variant={featured ? 'gold' : 'outline'}
         className="mt-6 w-full"
       >
