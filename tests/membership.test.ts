@@ -47,6 +47,27 @@ describe('membership progress', () => {
     expect(progress.steps.filter((step) => step.state === 'notRequired')).toHaveLength(3);
   });
 
+  it('tracks the separate card fee for a general member', () => {
+    const pending = getMembershipProgress({
+      accountStatus: 'ACTIVE',
+      tier: 'SUPPORTER',
+      tierExpiresAt: null,
+      planIncludesCard: false,
+      cardPayment: { status: 'UNDER_REVIEW' },
+    });
+    expect(pending.overall).toBe('بانتظار مراجعة رسم البطاقة');
+
+    const approved = getMembershipProgress({
+      accountStatus: 'ACTIVE',
+      tier: 'SUPPORTER',
+      tierExpiresAt: null,
+      planIncludesCard: false,
+      cardPayment: { status: 'APPROVED' },
+    });
+    expect(approved.overall).toBe('أكمل بيانات البطاقة الإلكترونية');
+    expect(approved.nextAction?.href).toBe('/dashboard/identity');
+  });
+
   it('reports under review and rejected states for a lapsed tier', () => {
     const lapsed = { ...paidBase, tierExpiresAt: past };
     const underReview = getMembershipProgress({ ...lapsed, payment: { status: 'UNDER_REVIEW' } });
