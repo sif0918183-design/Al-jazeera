@@ -58,7 +58,7 @@ export default async function DashboardMembershipPage() {
         <h2 className="mb-4 text-lg">الفئات المتاحة</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {plans.map((plan) => (
-            <PlanCard key={plan.tier} plan={plan} featured={plan.tier === 'ORGANIZED'} />
+            <PlanCard key={plan.tier} plan={plan} featured={plan.tier === 'ACTIVE'} />
           ))}
         </div>
       </div>
