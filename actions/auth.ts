@@ -17,6 +17,7 @@ import { nextMembershipNumber } from '@/server/services/membership';
 import { sendPasswordResetEmail, sendVerificationEmail } from '@/server/services/email';
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '@/lib/validation';
 import { ui } from '@/lib/i18n/ar';
+import { decryptString, encryptString } from '@/lib/crypto';
 import { safeRedirectPath } from '@/lib/safe-redirect';
 import type { ActionState } from './types';
 
@@ -217,7 +218,7 @@ export async function enableTwoFactorAction(_prev: ActionState, formData: FormDa
   if (!secret || !/^\d{6}$/.test(code)) return { ok: false, message: 'أدخل رمزاً صحيحاً من 6 أرقام.' };
   if (!authenticator.check(code, secret)) return { ok: false, message: ui.errors.twoFactorInvalid };
 
-  await prisma.member.update({ where: { id: user.id }, data: { twoFactorSecret: secret, twoFactorEnabled: true } });
+  await prisma.member.update({ where: { id: user.id }, data: { twoFactorSecret: encryptString(secret), twoFactorEnabled: true } });
   await recordAudit({
     actorId: user.id,
     actorRole: user.role,
@@ -251,7 +252,7 @@ export async function disableTwoFactorAction(_prev: ActionState, formData: FormD
   }
 
   const passwordValid = await verify(member.passwordHash, password).catch(() => false);
-  if (!passwordValid || !authenticator.check(code, member.twoFactorSecret)) {
+  if (!passwordValid || !authenticator.check(code, decryptString(member.twoFactorSecret))) {
     return { ok: false, message: 'كلمة المرور أو رمز المصادقة غير صحيح.' };
   }
 
