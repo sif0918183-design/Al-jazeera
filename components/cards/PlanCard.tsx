@@ -52,7 +52,7 @@ export function PlanCard({ plan, featured = false }: { plan: PlanView; featured?
         variant={featured ? 'gold' : 'outline'}
         className="mt-6 w-full"
       >
-        {plan.priceSdg === 0 ? 'ابدأ مجاناً' : 'اختر هذه الفئة'}
+        {plan.priceSdg === 0 ? 'عرض العضوية' : 'اختر هذه الفئة'}
       </ButtonLink>
     </article>
   );
