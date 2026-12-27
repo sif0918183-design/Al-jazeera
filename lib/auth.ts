@@ -28,7 +28,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
       authorize: async (raw, request) => {
         if (!flags.database) return null;
-        const parsed = loginSchema.safeParse(raw);
+        const parsed = loginSchema.safeParse({
+          ...raw,
+          email: typeof raw.email === 'string' ? raw.email.trim().toLowerCase() : raw.email,
+        });
         if (!parsed.success) return null;
         const { email, password, token } = parsed.data;
 
