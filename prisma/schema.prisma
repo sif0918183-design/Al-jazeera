@@ -38,6 +38,11 @@ enum ReviewStatus {
   REJECTED
 }
 
+enum PaymentPurpose {
+  MEMBERSHIP
+  CARD
+}
+
 enum PaymentStatus {
   UNDER_REVIEW
   APPROVED
@@ -117,6 +122,7 @@ model Payment {
   memberId       String
   member         Member        @relation(fields: [memberId], references: [id])
   tier           Tier
+  purpose        PaymentPurpose @default(MEMBERSHIP)
   expectedAmount Int
   transferAmount Int
   transferDate   DateTime
