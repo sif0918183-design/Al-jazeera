@@ -1,5 +1,5 @@
 /**
- * Seeds plans, settings and two accounts. No political content is seeded:
+ * Seeds plans and settings. Accounts are provisioned only with explicit environment flags. No political content is seeded:
  * statements and news must be published by the movement itself.
  */
 import { PrismaClient, type Role, type Tier } from '@prisma/client';
@@ -188,70 +188,73 @@ async function main() {
     console.info('Administrator provisioning skipped: explicit seed credentials are required.');
   }
 
-  const demo = await upsertMember({
-    email: 'demo@example.com',
-    password: 'Demo#Member2026',
-    fullName: 'عضو تجريبي',
-    role: 'MEMBER',
-    tier: 'ORGANIZED',
-    membershipNo: 'TJ-2026-000002',
-    phone: '+249900000002',
-  });
-
-  await prisma.payment.upsert({
-    where: { receiptHash: 'seed-demo-receipt' },
-    create: {
-      memberId: demo.id,
+  if (process.env.SEED_DEMO_DATA === 'true' && process.env.NODE_ENV !== 'production') {
+    const demo = await upsertMember({
+      email: 'demo@example.com',
+      password: 'Demo#Member2026',
+      fullName: 'عضو تجريبي',
+      role: 'MEMBER',
       tier: 'ORGANIZED',
-      expectedAmount: 5000,
-      transferAmount: 5000,
-      currency: 'SDG',
-      transferDate: new Date(Date.now() - 5 * 86_400_000),
-      referenceNo: 'SEED-0001',
-      receiptKey: 'seed/demo-receipt.png',
-      receiptHash: 'seed-demo-receipt',
-      bankSnapshot: { name: 'بنك فيصل الإسلامي', accountNumber: '3214582', beneficiary: 'حركة تحرير الجزيرة' },
-      status: 'APPROVED',
-      reviewedAt: new Date(),
-      memberNote: 'طلب تجريبي',
-    },
-    update: { status: 'APPROVED' },
-  });
-
-  await prisma.identityVerification.upsert({
-    where: { memberId: demo.id },
-    create: {
-      memberId: demo.id,
-      idType: 'NATIONAL_ID',
-      fullNameOnId: 'عضو تجريبي',
-      status: 'APPROVED',
-      consentAt: new Date(),
-      reviewedAt: new Date(),
-    },
-    update: { status: 'APPROVED' },
-  });
-
-  await prisma.membershipCard.upsert({
-    where: { memberId: demo.id },
-    create: {
-      memberId: demo.id,
-      cardNumber: 'TJ-CARD-000002',
-      verifyCode: randomBytes(24).toString('base64url'),
-      status: 'ACTIVE',
-      issuedAt: new Date(),
-      expiresAt: new Date(Date.now() + 30 * 86_400_000),
-    },
-    update: { status: 'ACTIVE' },
-  });
-
-  const existingNotifications = await prisma.notification.count({ where: { memberId: demo.id } });
-  if (existingNotifications === 0) {
-    await prisma.notification.createMany({
-      data: [
-        { memberId: demo.id, title: 'تم اعتماد دفعتك', body: 'تم اعتماد دفعة فئة العضو المنظم وتحديث عضويتك.' },
-        { memberId: demo.id, title: 'تم إصدار بطاقتك', body: 'بطاقتك الإلكترونية جاهزة للتحميل من لوحة العضو.' },
-      ],
+      membershipNo: 'TJ-2026-000002',
+      phone: '+249900000002',
     });
+  
+    await prisma.payment.upsert({
+      where: { receiptHash: 'seed-demo-receipt' },
+      create: {
+        memberId: demo.id,
+        tier: 'ORGANIZED',
+        expectedAmount: 5000,
+        transferAmount: 5000,
+        currency: 'SDG',
+        transferDate: new Date(Date.now() - 5 * 86_400_000),
+        referenceNo: 'SEED-0001',
+        receiptKey: 'seed/demo-receipt.png',
+        receiptHash: 'seed-demo-receipt',
+        bankSnapshot: { name: 'بنك فيصل الإسلامي', accountNumber: '3214582', beneficiary: 'حركة تحرير الجزيرة' },
+        status: 'APPROVED',
+        reviewedAt: new Date(),
+        memberNote: 'طلب تجريبي',
+      },
+      update: { status: 'APPROVED' },
+    });
+  
+    await prisma.identityVerification.upsert({
+      where: { memberId: demo.id },
+      create: {
+        memberId: demo.id,
+        idType: 'NATIONAL_ID',
+        fullNameOnId: 'عضو تجريبي',
+        status: 'APPROVED',
+        consentAt: new Date(),
+        reviewedAt: new Date(),
+      },
+      update: { status: 'APPROVED' },
+    });
+  
+    await prisma.membershipCard.upsert({
+      where: { memberId: demo.id },
+      create: {
+        memberId: demo.id,
+        cardNumber: 'TJ-CARD-000002',
+        verifyCode: randomBytes(24).toString('base64url'),
+        status: 'ACTIVE',
+        issuedAt: new Date(),
+        expiresAt: new Date(Date.now() + 30 * 86_400_000),
+      },
+      update: { status: 'ACTIVE' },
+    });
+  
+    const existingNotifications = await prisma.notification.count({ where: { memberId: demo.id } });
+    if (existingNotifications === 0) {
+      await prisma.notification.createMany({
+        data: [
+          { memberId: demo.id, title: 'تم اعتماد دفعتك', body: 'تم اعتماد دفعة فئة العضو المنظم وتحديث عضويتك.' },
+          { memberId: demo.id, title: 'تم إصدار بطاقتك', body: 'بطاقتك الإلكترونية جاهزة للتحميل من لوحة العضو.' },
+        ],
+      });
+    }
+  
   }
 
   await syncMembershipCounter(prisma);
