@@ -73,7 +73,7 @@ export async function sendPasswordResetEmail(to: string, name: string, token: st
     subject: 'إعادة تعيين كلمة المرور — حركة تحرير الجزيرة',
     html: layout(
       'إعادة تعيين كلمة المرور',
-      `<p>مرحباً ${name}،</p><p>طلبت إعادة تعيين كلمة المرور. اضغط الرابط التالي:</p>
+      `<p>مرحباً ${escapeHtml(name)}،</p><p>طلبت إعادة تعيين كلمة المرور. اضغط الرابط التالي:</p>
        <p><a href="${link}" style="display:inline-block;background:#0F5132;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none">إعادة التعيين</a></p>
        <p style="font-size:12px;color:#4A5750">ينتهي الرابط خلال ساعة واحدة.</p>`,
     ),
@@ -97,9 +97,10 @@ export async function sendContactMessage(input: {
   }
   const setting = await prisma.siteSetting.findUnique({ where: { key: 'contact.email' } }).catch(() => null);
   const recipient = setting?.value?.trim().toLowerCase() || env.contactEmail;
+  const safeSubject = input.subject.replace(/[\\r\\n]+/g, ' ').trim();
   return send({
     to: recipient,
-    subject: `رسالة من الموقع: ${input.subject}`,
-    html: layout('رسالة جديدة من نموذج الاتصال', `<p>من: ${input.name} (${input.email})</p><p>${escapeHtml(input.message)}</p>`),
+    subject: `رسالة من الموقع: ${safeSubject}`,
+    html: layout('رسالة جديدة من نموذج الاتصال', `<p>من: ${escapeHtml(input.name)} (${escapeHtml(input.email)})</p><p>${escapeHtml(input.message)}</p>`),
   });
 }
