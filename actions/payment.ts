@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import type { Tier } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/session';
@@ -50,7 +51,7 @@ export async function submitPaymentAction(_prev: ActionState, formData: FormData
       memberId: user.id,
       memberName: member.fullName,
       memberEmail: member.email,
-      data: { ...parsed.data, tier: purpose === 'CARD' ? member.tier : (parsed.data as { tier: 'ACTIVE' | 'INSTITUTIONAL_SPONSOR' }).tier },
+      data: { ...parsed.data, tier: purpose === 'CARD' ? member.tier : (String(formData.get('tier')) as Tier) },
       purpose,
       receipt,
     });
