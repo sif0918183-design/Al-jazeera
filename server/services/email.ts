@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import { env, flags } from '@/lib/env';
 import { site } from '@/lib/i18n/ar';
+import { prisma } from '@/lib/db';
 
 type Mail = { to: string; subject: string; html: string; text?: string };
 
@@ -89,8 +90,10 @@ export async function sendContactMessage(input: {
     console.info('[email:dev] contact message', input.subject);
     return false;
   }
+  const setting = await prisma.siteSetting.findUnique({ where: { key: 'contact.email' } }).catch(() => null);
+  const recipient = setting?.value?.trim().toLowerCase() || env.contactEmail;
   return send({
-    to: env.emailFrom.replace(/.*<(.+)>.*/, '$1'),
+    to: recipient,
     subject: `رسالة من الموقع: ${input.subject}`,
     html: layout('رسالة جديدة من نموذج الاتصال', `<p>من: ${input.name} (${input.email})</p><p>${input.message}</p>`),
   });
