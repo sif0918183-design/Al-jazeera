@@ -65,7 +65,6 @@ npm run dev                    # http://localhost:3000
 | `CONTACT_EMAIL` | نعم للإنتاج | صندوق استقبال رسائل نموذج الاتصال؛ الافتراضي `altahreer.sd@gmail.com` |
 | `RATE_LIMIT_REDIS_URL` / `RATE_LIMIT_REDIS_TOKEN` | اختياري | Upstash Redis؛ بدونه يُستخدم حدّ محلي داخل الذاكرة |
 | `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | عند الـ seed | حساب المسؤول الأول |
-| `SEED_SUPER_ADMIN_RESET_PASSWORD` | عند إعادة الـ seed | `true` لإعادة تعيين كلمة مرور المسؤول الموجود صراحة |
 | `SEED_DEMO_DATA` | اختياري للتطوير | `true` لإنشاء بيانات تجريبية خارج الإنتاج فقط |
 
 استعادة حساب مسؤول مقفول: `ADMIN_EMAIL=... ADMIN_PASSWORD='...' npm run db:reset-admin` (يغيّر كلمة المرور ويفتح القفل فقط، دون أي بيانات تجريبية).
