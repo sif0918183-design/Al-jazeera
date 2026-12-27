@@ -115,9 +115,6 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   }
 
   const meta = requestMeta(await headers());
-  const limit = await rateLimit(`login:${meta.ip ?? 'unknown'}:${parsed.data.email}`, 10, 300);
-  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
-
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
   if (!member) return { ok: false, message: ui.errors.invalidCredentials };
   if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
@@ -125,19 +122,6 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   if (member.accountStatus !== 'ACTIVE') return { ok: false, message: ui.errors.accountSuspended };
   if (member.role !== 'MEMBER' && member.twoFactorEnabled && !parsed.data.token) {
     return { ok: false, message: ui.errors.twoFactorRequired, errors: { token: ['رمز التحقق مطلوب'] } };
-  }
-
-  const valid = await verify(member.passwordHash, parsed.data.password).catch(() => false);
-  if (!valid) {
-    const failedLogins = member.failedLogins + 1;
-    await prisma.member.update({
-      where: { id: member.id },
-      data: {
-        failedLogins,
-        lockedUntil: failedLogins >= 5 ? new Date(Date.now() + 15 * 60_000) : null,
-      },
-    });
-    return { ok: false, message: ui.errors.invalidCredentials };
   }
 
   try {
@@ -153,7 +137,18 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   }
 
   const next = String(formData.get('next') ?? '');
-  redirect(next.startsWith('/') ? next : '/dashboard');
+  let destination = '/dashboard';
+  if (next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')) {
+    try {
+      const parsedNext = new URL(next, 'https://tahriraljazira.invalid');
+      if (parsedNext.origin === 'https://tahriraljazira.invalid') {
+        destination = `${parsedNext.pathname}${parsedNext.search}${parsedNext.hash}`;
+      }
+    } catch {
+      destination = '/dashboard';
+    }
+  }
+  redirect(destination);
 }
 
 export async function logoutAction(): Promise<void> {
@@ -232,10 +227,33 @@ export async function enableTwoFactorAction(_prev: ActionState, formData: FormDa
   return { ok: true, message: 'تم تفعيل المصادقة الثنائية. أعد تسجيل الدخول لتطبيقها على جلستك.' };
 }
 
-export async function disableTwoFactorAction(): Promise<void> {
+export async function disableTwoFactorAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
-  if (!user) return;
-  await prisma.member.update({ where: { id: user.id }, data: { twoFactorEnabled: false, twoFactorSecret: null } });
+  if (!user) return { ok: false, message: ui.errors.unauthorized };
+
+  const password = String(formData.get('password') ?? '');
+  const code = String(formData.get('code') ?? '').trim();
+  if (!password || !/^\\d{6}$/.test(code)) {
+    return { ok: false, message: 'أدخل كلمة المرور الحالية ورمز المصادقة المكوّن من 6 أرقام.' };
+  }
+
+  const member = await prisma.member.findUnique({
+    where: { id: user.id },
+    select: { passwordHash: true, twoFactorSecret: true, twoFactorEnabled: true },
+  });
+  if (!member?.twoFactorEnabled || !member.twoFactorSecret) {
+    return { ok: false, message: 'المصادقة الثنائية غير مفعّلة لهذا الحساب.' };
+  }
+
+  const passwordValid = await verify(member.passwordHash, password).catch(() => false);
+  if (!passwordValid || !authenticator.check(code, member.twoFactorSecret)) {
+    return { ok: false, message: 'كلمة المرور أو رمز المصادقة غير صحيح.' };
+  }
+
+  await prisma.member.update({
+    where: { id: user.id },
+    data: { twoFactorEnabled: false, twoFactorSecret: null },
+  });
   await recordAudit({
     actorId: user.id,
     actorRole: user.role,
@@ -244,7 +262,8 @@ export async function disableTwoFactorAction(): Promise<void> {
     targetId: user.id,
     details: {},
   });
-  redirect('/dashboard/security');
+  revalidatePath('/dashboard/security');
+  return { ok: true, message: 'تم تعطيل المصادقة الثنائية. ستحتاج إلى تسجيل الدخول مجدداً.' };
 }
 
 export async function resendVerificationAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
