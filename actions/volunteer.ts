@@ -103,6 +103,7 @@ export async function contactAction(_prev: ActionState, formData: FormData): Pro
   }
   if (parsed.data.honeypot) return { ok: true, message: 'تم إرسال رسالتك.' };
 
-  await sendContactMessage(parsed.data);
+  const delivered = await sendContactMessage(parsed.data);
+  if (!delivered) return { ok: false, message: 'تعذّر إرسال الرسالة حالياً. يرجى المحاولة لاحقاً.' };
   return { ok: true, message: 'تم إرسال رسالتك. سنتواصل معك في أقرب وقت.' };
 }
