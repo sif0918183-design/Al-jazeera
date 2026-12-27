@@ -29,6 +29,7 @@ export async function createPaymentRequest(input: {
   memberName: string;
   memberEmail: string;
   data: Omit<PaymentRequestInput, 'tier'> & { tier: Tier };
+  purpose?: 'MEMBERSHIP' | 'CARD';
   receipt: File;
   meta?: Meta;
 }): Promise<Payment> {
@@ -74,8 +75,9 @@ export async function createPaymentRequest(input: {
     const created = await tx.payment.create({
       data: {
         memberId: input.memberId,
-        tier: input.data.tier,
-        expectedAmount: plan.priceSdg,
+        tier: purpose === 'CARD' ? member.tier : input.data.tier,
+        purpose,
+        expectedAmount,
         transferAmount: input.data.transferAmount,
         transferDate: input.data.transferDate,
         referenceNo: input.data.referenceNo || null,
@@ -134,7 +136,7 @@ export async function reviewPayment(input: {
   const payment = await prisma.payment.findUnique({
     where: { id: input.paymentId },
     include: {
-      member: { include: { verification: { select: { reviewedById: true } } } },
+      member: { include: { verification: { select: { reviewedById: true, status: true } } } },
     },
   });
   if (!payment) throw new ServiceError('PAYMENT_NOT_FOUND');
@@ -187,7 +189,9 @@ export async function reviewPayment(input: {
         title: input.decision === 'APPROVED' ? 'تم اعتماد الدفع' : 'تم رفض إشعار الدفع',
         body:
           input.decision === 'APPROVED'
-            ? payment.purpose === 'CARD' ? 'تم اعتماد رسم استخراج البطاقة. إذا اكتمل التحقق من الهوية فستصدر البطاقة.' : 'تم اعتماد اشتراكك. يمكنك الآن إكمال بيانات البطاقة الإلكترونية إن لم تكن موثّقاً.'
+            ? (payment.purpose === 'CARD'
+                ? 'تم اعتماد رسم استخراج البطاقة. إذا اكتمل التحقق من الهوية فستصدر البطاقة.'
+                : 'تم اعتماد اشتراكك. يمكنك الآن إكمال بيانات البطاقة الإلكترونية إن لم تكن موثّقاً.')
             : `لم يُعتمد الإشعار. ${input.reason ?? ''}`.trim(),
       },
     });
@@ -218,7 +222,7 @@ export async function reviewPayment(input: {
     payment.member.fullName,
     input.decision === 'APPROVED' ? 'تم اعتماد الدفع' : 'تم رفض إشعار الدفع',
     input.decision === 'APPROVED'
-      ? 'تم اعتماد اشتراكك بنجاح.'
+      ? payment.purpose === 'CARD' ? 'تم اعتماد رسم استخراج البطاقة.' : 'تم اعتماد اشتراكك بنجاح.'
       : `لم يُعتمد إشعار الدفع. ${input.reason ?? 'يرجى رفع إشعار جديد.'}`,
   );
 
