@@ -150,10 +150,12 @@ export async function reviewPayment(input: {
     throw new ServiceError('SEPARATION_OF_DUTIES');
   }
 
-  const plan = payment.purpose === 'MEMBERSHIP'
-    ? await prisma.membershipPlan.findUnique({ where: { tier: payment.tier } })
+  const plan = payment.purpose === 'MEMBERSHIP' && payment.tier !== 'ORGANIZED'
+    ? await prisma.membershipPlan.findUnique({ where: { tier: payment.tier, active: true } })
     : null;
-  if (payment.purpose === 'MEMBERSHIP' && !plan) throw new ServiceError('PLAN_UNAVAILABLE');
+  if (payment.purpose === 'MEMBERSHIP' && (!plan || payment.tier === 'ORGANIZED')) {
+    throw new ServiceError('PLAN_UNAVAILABLE');
+  }
   if (payment.purpose === 'CARD' && (payment.expectedAmount !== CARD_FEE_SDG || payment.member.tier !== 'SUPPORTER')) {
     throw new ServiceError('CARD_PURPOSE_INVALID');
   }
