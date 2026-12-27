@@ -9,6 +9,7 @@ declare module 'next-auth' {
       tier: string;
       status: string;
       twoFactorEnabled: boolean;
+      memberUpdatedAt: number;
     } & DefaultSession['user'];
   }
 
@@ -17,6 +18,7 @@ declare module 'next-auth' {
     tier?: string;
     status?: string;
     twoFactorEnabled?: boolean;
+    memberUpdatedAt?: number;
   }
 }
 
