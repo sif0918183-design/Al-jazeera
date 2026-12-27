@@ -164,18 +164,29 @@ async function main() {
     });
   });
 
-  const adminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@tahriraljazira.sd';
-  const adminPassword = process.env.SEED_SUPER_ADMIN_PASSWORD ?? 'ChangeMe#2026';
-  await upsertMember({
-    email: adminEmail,
-    password: adminPassword,
-    fullName: 'مسؤول النظام',
-    role: 'SUPER_ADMIN',
-    tier: 'SUPPORTER',
-    membershipNo: 'TJ-2026-000001',
-    phone: '+249900000001',
-    resetPassword: process.env.SEED_SUPER_ADMIN_RESET_PASSWORD === 'true',
-  });
+  const adminEmail = process.env.SEED_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.SEED_SUPER_ADMIN_PASSWORD;
+  if (adminEmail && adminPassword) {
+    const existingAdmin = await prisma.member.findFirst({
+      where: { role: 'SUPER_ADMIN' },
+      select: { id: true },
+    });
+    if (!existingAdmin) {
+      const emailOwner = await prisma.member.findUnique({ where: { email: adminEmail }, select: { id: true } });
+      if (emailOwner) throw new Error('Configured administrator email already belongs to a member.');
+      await upsertMember({
+        email: adminEmail,
+        password: adminPassword,
+        fullName: 'مسؤول النظام',
+        role: 'SUPER_ADMIN',
+        tier: 'SUPPORTER',
+        membershipNo: 'TJ-2026-000001',
+        phone: '+249900000001',
+      });
+    }
+  } else {
+    console.info('Administrator provisioning skipped: explicit seed credentials are required.');
+  }
 
   const demo = await upsertMember({
     email: 'demo@example.com',
@@ -245,8 +256,6 @@ async function main() {
 
   await syncMembershipCounter(prisma);
 
-  console.log(`Seeded. Admin: ${adminEmail} / ${adminPassword} — change the password immediately.`);
-  console.log('Demo member: demo@example.com / Demo#Member2026');
 
   if (skipped.length > 0) {
     console.warn('\n⚠️  قاعدة البيانات ناقصة الترحيلات، تخطّى الـ seed الخطوات التالية:');
