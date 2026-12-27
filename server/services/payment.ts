@@ -151,7 +151,7 @@ export async function reviewPayment(input: {
   }
 
   const plan = payment.purpose === 'MEMBERSHIP' && payment.tier !== 'ORGANIZED'
-    ? await prisma.membershipPlan.findUnique({ where: { tier: payment.tier, active: true } })
+    ? await prisma.membershipPlan.findFirst({ where: { tier: payment.tier, active: true } })
     : null;
   if (payment.purpose === 'MEMBERSHIP' && (!plan || payment.tier === 'ORGANIZED')) {
     throw new ServiceError('PLAN_UNAVAILABLE');
