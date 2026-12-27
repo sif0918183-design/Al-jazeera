@@ -5,6 +5,11 @@ import { prisma } from '@/lib/db';
 
 type Mail = { to: string; subject: string; html: string; text?: string };
 
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 let client: Resend | null = null;
 
 function resend(): Resend {
@@ -38,7 +43,7 @@ async function send({ to, subject, html, text }: Mail): Promise<boolean> {
 function layout(title: string, body: string): string {
   return `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#F8F6F0;padding:32px">
     <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;padding:32px;border-top:4px solid #0F5132">
-      <h1 style="font-size:20px;color:#0B0F0D;margin:0 0 16px">${title}</h1>
+      <h1 style="font-size:20px;color:#0B0F0D;margin:0 0 16px">${escapeHtml(title)}</h1>
       <div style="font-size:15px;line-height:1.9;color:#22302A">${body}</div>
       <hr style="border:none;border-top:1px solid #EFEBE1;margin:24px 0" />
       <p style="font-size:12px;color:#4A5750;margin:0">${site.name} — ${site.tagline}</p>
@@ -53,7 +58,7 @@ export async function sendVerificationEmail(to: string, name: string, token: str
     subject: 'تأكيد بريدك الإلكتروني — حركة تحرير الجزيرة',
     html: layout(
       'تأكيد البريد الإلكتروني',
-      `<p>مرحباً ${name}،</p><p>لتأكيد بريدك الإلكتروني وتفعيل عضويتك الأساسية اضغط الرابط التالي:</p>
+      `<p>مرحباً ${escapeHtml(name)}،</p><p>لتأكيد بريدك الإلكتروني وتفعيل عضويتك الأساسية اضغط الرابط التالي:</p>
        <p><a href="${link}" style="display:inline-block;background:#0F5132;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none">تأكيد البريد</a></p>
        <p style="font-size:12px;color:#4A5750">ينتهي الرابط خلال 24 ساعة. إن لم تطلب هذا التسجيل تجاهل الرسالة.</p>`,
     ),
@@ -77,7 +82,7 @@ export async function sendPasswordResetEmail(to: string, name: string, token: st
 }
 
 export async function sendMembershipUpdate(to: string, name: string, title: string, body: string): Promise<boolean> {
-  return send({ to, subject: `${title} — حركة تحرير الجزيرة`, html: layout(title, `<p>مرحباً ${name}،</p><p>${body}</p>`) });
+  return send({ to, subject: `${title} — حركة تحرير الجزيرة`, html: layout(title, `<p>مرحباً ${escapeHtml(name)}،</p><p>${escapeHtml(body)}</p>`) });
 }
 
 export async function sendContactMessage(input: {
@@ -95,6 +100,6 @@ export async function sendContactMessage(input: {
   return send({
     to: recipient,
     subject: `رسالة من الموقع: ${input.subject}`,
-    html: layout('رسالة جديدة من نموذج الاتصال', `<p>من: ${input.name} (${input.email})</p><p>${input.message}</p>`),
+    html: layout('رسالة جديدة من نموذج الاتصال', `<p>من: ${input.name} (${input.email})</p><p>${escapeHtml(input.message)}</p>`),
   });
 }
