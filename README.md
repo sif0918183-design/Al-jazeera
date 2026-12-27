@@ -39,14 +39,15 @@ npm run db:seed                # الفئات + الإعدادات + حساب إ
 npm run dev                    # http://localhost:3000
 ```
 
-### الحسابات التي ينشئها الـ seed
+### تهيئة المسؤول والبيانات التجريبية
 
-| الحساب | البريد | كلمة المرور |
-| --- | --- | --- |
-| مسؤول أعلى | `admin@tahriraljazira.sd` (أو `SEED_SUPER_ADMIN_EMAIL`) | `ChangeMe#2026` (أو `SEED_SUPER_ADMIN_PASSWORD`) |
-| عضو تجريبي (عضو منظم، بطاقة صادرة) | `demo@example.com` | `Demo#Member2026` |
+- لا توجد بيانات دخول افتراضية للمسؤول. لإنشاء أول مسؤول في بيئة تطوير، اضبط `SEED_SUPER_ADMIN_EMAIL` و`SEED_SUPER_ADMIN_PASSWORD` صراحة قبل تشغيل seed.
+- إذا كان هناك مسؤول أعلى بالفعل، يحافظ seed على الحساب الموجود ولا ينشئ مسؤولاً مكرراً.
+- لا يُعاد تعيين كلمة مرور مسؤول موجود إلا عند ضبط `SEED_SUPER_ADMIN_RESET_PASSWORD=true` صراحة.
+- بيانات العضو التجريبي والدفع والهوية والبطاقة لا تُنشأ إلا عند ضبط `SEED_DEMO_DATA=true`، وخارج بيئة الإنتاج فقط.
+- لا تشغّل seed على قاعدة الإنتاج. تغيير بريد المدير الحالي يتم عبر SQL يدوي محروس في `prisma/manual/20261227_update_super_admin_email.sql` بعد مراجعة الملف.
 
-> غيّر كلمة مرور المسؤول فوراً، ثم فعّل المصادقة الثنائية من `/dashboard/security`. لا يمكن الدخول إلى `/admin` قبل تفعيلها.
+> فعّل المصادقة الثنائية للمسؤول من `/dashboard/security`. لا يمكن الدخول إلى `/admin` قبل تفعيلها.
 
 ## 3. متغيرات البيئة
 
@@ -60,10 +61,12 @@ npm run dev                    # http://localhost:3000
 | `FILE_ENCRYPTION_KEY` | نعم في الإنتاج | 32 بايت hex أو base64 — `openssl rand -hex 32`. **الرفع يفشل مغلقاً إن غاب** |
 | `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_REGION` / `S3_ENDPOINT` | نعم في الإنتاج | حاوية **خاصة** على Cloudflare R2 (أو أي خدمة متوافقة مع S3). القيم لا تُحفظ في المستودع إطلاقاً. بدونها يُستخدم تخزين محلي على القرص — غير صالح على Vercel |
 | `IMAGEKIT_URL_ENDPOINT` / `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` | نعم لإدارة المحتوى بالصور | صور الأخبار والبيانات وأقسام الصفحات وفرص العمل. الرابط العام `https://ik.imagekit.io/ns1fb5uyd` افتراضي؛ المفتاح الخاص يُستخدم على الخادم فقط لرفع الصور |
-| `RESEND_API_KEY` / `EMAIL_FROM` | مستحسن | إرسال رسائل التحقق والإشعارات |
+| `RESEND_API_KEY` / `EMAIL_FROM` | مستحسن | إرسال رسائل التحقق والإشعارات؛ يجب أن يكون نطاق المرسل موثقاً لدى Resend |
+| `CONTACT_EMAIL` | نعم للإنتاج | صندوق استقبال رسائل نموذج الاتصال؛ الافتراضي `altahreer.sd@gmail.com` |
 | `RATE_LIMIT_REDIS_URL` / `RATE_LIMIT_REDIS_TOKEN` | اختياري | Upstash Redis؛ بدونه يُستخدم حدّ محلي داخل الذاكرة |
 | `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | عند الـ seed | حساب المسؤول الأول |
-| `SEED_SUPER_ADMIN_RESET_PASSWORD` | عند إعادة الـ seed | `true` لإعادة تعيين كلمة مرور المسؤول الموجود |
+| `SEED_SUPER_ADMIN_RESET_PASSWORD` | عند إعادة الـ seed | `true` لإعادة تعيين كلمة مرور المسؤول الموجود صراحة |
+| `SEED_DEMO_DATA` | اختياري للتطوير | `true` لإنشاء بيانات تجريبية خارج الإنتاج فقط |
 
 استعادة حساب مسؤول مقفول: `ADMIN_EMAIL=... ADMIN_PASSWORD='...' npm run db:reset-admin` (يغيّر كلمة المرور ويفتح القفل فقط، دون أي بيانات تجريبية).
 
