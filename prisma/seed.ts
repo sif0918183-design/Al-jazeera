@@ -14,7 +14,7 @@ const skipped: string[] = [];
 
 /**
  * A database that is behind on migrations must not stop the critical seed
- * (plans, settings, admin account) — but it must be reported loudly.
+ * (plans and settings) — but it must be reported loudly.
  */
 async function optionalStep(label: string, run: () => Promise<void>): Promise<void> {
   try {
@@ -94,7 +94,6 @@ async function upsertMember(input: {
   tier: Tier;
   membershipNo: string;
   phone: string;
-  resetPassword?: boolean;
 }) {
   const passwordHash = await hash(input.password, ARGON_OPTIONS);
   return prisma.member.upsert({
@@ -125,7 +124,6 @@ async function upsertMember(input: {
       tier: input.tier,
       // Re-seeding must not silently overwrite a password that the owner has
       // already changed; rotating it is an explicit opt-in.
-      ...(input.resetPassword ? { passwordHash } : {}),
     },
   });
 }
