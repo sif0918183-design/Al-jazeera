@@ -21,10 +21,17 @@ export default async function AdminCardsPage() {
     }),
     prisma.member.findMany({
       where: {
-        tier: { not: 'SUPPORTER' },
         accountStatus: 'ACTIVE',
         verification: { status: 'APPROVED' },
-        OR: [{ card: null }, { card: { status: { not: 'ACTIVE' } } }],
+        AND: [
+          {
+            OR: [
+              { tier: { not: 'SUPPORTER' } },
+              { tier: 'SUPPORTER', payments: { some: { purpose: 'CARD', status: 'APPROVED', expectedAmount: 50_000 } } },
+            ],
+          },
+          { OR: [{ card: null }, { card: { status: { not: 'ACTIVE' } } }] },
+        ],
       },
       take: 50,
       select: { id: true, fullName: true, membershipNo: true, tier: true },
@@ -35,7 +42,7 @@ export default async function AdminCardsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl">البطاقات</h1>
-        <p className="mt-2 text-sm text-ink-500">إصدار البطاقات وإلغاؤها. تُصدر البطاقة تلقائياً عند اعتماد الهوية.</p>
+        <p className="mt-2 text-sm text-ink-500">إصدار البطاقات وإلغاؤها بعد اكتمال شروط الفئة واعتماد رسم البطاقة للعضو العام.</p>
       </div>
 
       {eligible.length > 0 ? (
