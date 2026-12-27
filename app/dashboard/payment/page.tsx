@@ -22,6 +22,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
   const [bank, plans] = await Promise.all([getBankDetails(), getPlans()]);
   if (!data) return <Alert tone="error">تعذّر تحميل بيانات العضوية.</Alert>;
 
+  const cardRequestAllowed = data.member.tier === 'SUPPORTER' && data.member.card?.status !== 'ACTIVE';
   const pending = data.member.payments.find((payment) => payment.status === 'UNDER_REVIEW');
   const rejection = data.member.payments.find((payment) => payment.status === 'REJECTED');
 
@@ -65,7 +66,9 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
         </dl>
       </Panel>
 
-      {pending ? (
+      {cardRequest && !cardRequestAllowed ? (
+        <Alert tone="info">رسم استخراج البطاقة مستقل ومتاح للعضو العام فقط. بطاقة فئتك الحالية لا تحتاج إلى هذا الرسم.</Alert>
+      ) : pending ? (
         <Alert tone="warning" title="لديك طلب قيد المراجعة">
           طلب {pending.purpose === 'CARD' ? 'استخراج بطاقة' : `اشتراك فئة ${tiers[pending.tier]}`} بمبلغ {formatSdg(pending.transferAmount)} قيد المراجعة منذ{' '}
           {formatDate(pending.createdAt)}. لا يمكن رفع طلب جديد قبل مراجعته.
