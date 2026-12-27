@@ -52,7 +52,7 @@ const plans: {
     durationDays: 30,
     includesCard: true,
     benefits: ['دعوات الفعاليات', 'قنوات تواصل خاصة', 'أولوية التدريب', 'أولوية المشاركة في الأنشطة'],
-    sortOrder: 3,
+    sortOrder: 2,
   },
   {
     tier: 'INSTITUTIONAL_SPONSOR',
@@ -61,7 +61,7 @@ const plans: {
     durationDays: 30,
     includesCard: true,
     benefits: ['دعم مشاريع الحركة', 'تقارير الأثر', 'دعوات مختارة'],
-    sortOrder: 4,
+    sortOrder: 3,
   },
 ];
 
@@ -184,7 +184,7 @@ async function main() {
       password: 'Demo#Member2026',
       fullName: 'عضو تجريبي',
       role: 'MEMBER',
-      tier: 'ORGANIZED',
+      tier: 'ACTIVE',
       membershipNo: 'TJ-2026-000002',
       phone: '+249900000002',
     });
@@ -193,9 +193,10 @@ async function main() {
       where: { receiptHash: 'seed-demo-receipt' },
       create: {
         memberId: demo.id,
-        tier: 'ORGANIZED',
-        expectedAmount: 5000,
-        transferAmount: 5000,
+        tier: 'ACTIVE',
+        purpose: 'MEMBERSHIP',
+        expectedAmount: 20000,
+        transferAmount: 20000,
         currency: 'SDG',
         transferDate: new Date(Date.now() - 5 * 86_400_000),
         referenceNo: 'SEED-0001',
