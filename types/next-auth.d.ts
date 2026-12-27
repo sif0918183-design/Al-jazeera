@@ -29,5 +29,6 @@ declare module '@auth/core/jwt' {
     tier?: string;
     status?: string;
     twoFactorEnabled?: boolean;
+    memberUpdatedAt?: number;
   }
 }
