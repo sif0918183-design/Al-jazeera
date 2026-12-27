@@ -111,7 +111,7 @@ export const ui = {
     loginTitle: 'تسجيل الدخول',
     loginSubtitle: 'ادخل إلى حسابك لمتابعة عضويتك.',
     registerTitle: 'إنشاء حساب عضو',
-    registerSubtitle: 'العضوية الأساسية مجانية وتُفعّل بعد تأكيد البريد.',
+    registerSubtitle: 'أنشئ حسابك للانضمام ومتابعة عضويتك.',
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور',
     confirmPassword: 'تأكيد كلمة المرور',
@@ -193,8 +193,8 @@ export const ui = {
 } as const;
 
 export const tiers: Record<string, string> = {
-  SUPPORTER: 'عضو داعم',
-  ORGANIZED: 'عضو منظم',
+  SUPPORTER: 'عضو عام',
+  ORGANIZED: 'عضو عام',
   ACTIVE: 'عضو فعال',
   INSTITUTIONAL_SPONSOR: 'راعٍ مؤسسي',
 };
