@@ -22,7 +22,7 @@ export default async function IdentityPage({ searchParams }: { searchParams: Pro
 
   const { member, plan } = data;
   const verification = member.verification;
-  const approvedCardPayment = member.payments.some((payment) => payment.purpose === 'CARD' && payment.status === 'APPROVED');
+  const approvedCardPayment = data.cardPayment?.status === 'APPROVED';
   const eligible = member.tier === 'SUPPORTER' ? approvedCardPayment : (plan?.includesCard ?? false);
 
   return (
