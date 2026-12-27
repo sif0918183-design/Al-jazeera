@@ -43,8 +43,10 @@ describe('membership progress', () => {
       tierExpiresAt: null,
       planIncludesCard: false,
     });
-    expect(progress.percent).toBe(100);
-    expect(progress.steps.filter((step) => step.state === 'notRequired')).toHaveLength(3);
+    expect(progress.percent).toBe(25);
+    expect(progress.overall).toBe('يمكنك طلب استخراج البطاقة');
+    expect(progress.nextAction?.href).toBe('/dashboard/payment?purpose=CARD');
+    expect(progress.steps.filter((step) => step.state === 'notRequired')).toHaveLength(2);
   });
 
   it('tracks the separate card fee for a general member', () => {
