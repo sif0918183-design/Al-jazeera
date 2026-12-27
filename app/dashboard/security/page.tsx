@@ -4,12 +4,11 @@ import QRCode from 'qrcode';
 import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { requireUser } from '@/lib/session';
 import { prisma } from '@/lib/db';
-import { disableTwoFactorAction } from '@/actions/auth';
+import { DisableTwoFactorForm } from '@/components/forms/DisableTwoFactorForm';
 import { TwoFactorForm } from '@/components/forms/TwoFactorForm';
 import { Panel } from '@/components/ui/Surface';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 
 export const metadata: Metadata = { title: 'الأمان' };
 export const dynamic = 'force-dynamic';
@@ -61,11 +60,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
 
         <div className="mt-6">
           {member?.twoFactorEnabled ? (
-            <form action={disableTwoFactorAction}>
-              <Button type="submit" variant="outline" size="sm">
-                تعطيل المصادقة الثنائية
-              </Button>
-            </form>
+            <DisableTwoFactorForm />
           ) : (
             <TwoFactorForm secret={secret} qrCode={qrCode} />
           )}
