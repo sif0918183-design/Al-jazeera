@@ -16,15 +16,35 @@ export type SessionUser = {
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const session = await auth();
-  if (!session?.user?.id) return null;
+  const id = session?.user?.id;
+  const sessionUpdatedAt = session?.user?.memberUpdatedAt;
+  if (!id || typeof sessionUpdatedAt !== 'number') return null;
+
+  const member = await prisma.member.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+      role: true,
+      tier: true,
+      accountStatus: true,
+      twoFactorEnabled: true,
+      updatedAt: true,
+    },
+  }).catch(() => null);
+
+  if (!member || member.accountStatus !== 'ACTIVE') return null;
+  if (member.updatedAt.getTime() !== sessionUpdatedAt) return null;
+
   return {
-    id: session.user.id,
-    email: session.user.email ?? '',
-    name: session.user.name ?? '',
-    role: session.user.role,
-    tier: session.user.tier,
-    status: session.user.status,
-    twoFactorEnabled: session.user.twoFactorEnabled,
+    id: member.id,
+    email: member.email,
+    name: member.fullName,
+    role: member.role,
+    tier: member.tier,
+    status: member.accountStatus,
+    twoFactorEnabled: member.twoFactorEnabled,
   };
 }
 
@@ -37,6 +57,7 @@ export async function requireUser(returnTo = '/dashboard'): Promise<SessionUser>
 export async function requirePermission(permission: Permission): Promise<SessionUser> {
   const user = await requireUser('/admin');
   if (!can(user.role, permission)) redirect('/admin?denied=1');
+  if (isAdminRole(user.role) && !user.twoFactorEnabled) redirect('/dashboard/security?require2fa=1');
   return user;
 }
 
@@ -48,12 +69,6 @@ export async function requireAdminAccess(permission?: Permission): Promise<Sessi
   const user = await requireUser('/admin');
   if (!isAdminRole(user.role)) redirect('/dashboard');
   if (permission && !can(user.role, permission)) redirect('/admin?denied=1');
-
-  const member = await prisma.member
-    .findUnique({ where: { id: user.id }, select: { twoFactorEnabled: true, role: true, accountStatus: true } })
-    .catch(() => null);
-
-  if (!member?.twoFactorEnabled) redirect('/dashboard/security?require2fa=1');
-  if (member.accountStatus !== 'ACTIVE') redirect('/dashboard');
-  return { ...user, role: member.role, twoFactorEnabled: member.twoFactorEnabled };
+  if (!user.twoFactorEnabled) redirect('/dashboard/security?require2fa=1');
+  return user;
 }
