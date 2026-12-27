@@ -194,7 +194,7 @@ export const ui = {
 
 export const tiers: Record<string, string> = {
   SUPPORTER: 'عضو عام',
-  ORGANIZED: 'عضو عام',
+  ORGANIZED: 'فئة سابقة',
   ACTIVE: 'عضو فعال',
   INSTITUTIONAL_SPONSOR: 'راعٍ مؤسسي',
 };
