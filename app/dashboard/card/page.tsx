@@ -22,8 +22,8 @@ export default async function CardPage() {
 
   const { member, plan } = data;
   const card = member.card;
-  const approvedCardPayment = member.payments.some((payment) => payment.purpose === 'CARD' && payment.status === 'APPROVED');
-  const pendingCardPayment = member.payments.some((payment) => payment.purpose === 'CARD' && payment.status === 'UNDER_REVIEW');
+  const approvedCardPayment = data.cardPayment?.status === 'APPROVED';
+  const pendingCardPayment = data.cardPayment?.status === 'UNDER_REVIEW';
   const verifyUrl = card ? `${env.appUrl}/verify/${card.verifyCode}` : null;
 
   return (
