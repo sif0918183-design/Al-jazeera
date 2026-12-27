@@ -9,6 +9,7 @@ type SchemaState = { state: 'unconfigured' | 'ready' | 'outdated' | 'unreachable
 const REQUIRED_COLUMNS = [
   { table: 'Statement', column: 'coverImage' },
   { table: 'NewsPost', column: 'coverImage' },
+  { table: 'Payment', column: 'purpose' },
 ] as const;
 
 async function checkSchema(): Promise<SchemaState> {
@@ -25,7 +26,7 @@ async function checkSchema(): Promise<SchemaState> {
       select table_name || '.' || column_name as name
       from information_schema.columns
       where table_schema = 'public'
-        and table_name in ('Statement', 'NewsPost')
+        and table_name in ('Statement', 'NewsPost', 'Payment')
         and column_name = 'coverImage'
     `;
 
