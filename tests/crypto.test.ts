@@ -29,6 +29,16 @@ describe('crypto', () => {
     expect(cryptoModule.decryptBuffer(cryptoModule.encryptBuffer(plain)).equals(plain)).toBe(true);
   });
 
+  it('encrypts and decrypts TOTP secrets while preserving legacy plaintext reads', () => {
+    const secret = 'JBSWY3DPEHPK3PXP';
+    const encrypted = cryptoModule.encryptString(secret);
+    expect(encrypted).not.toContain(secret);
+    expect(cryptoModule.isEncryptedString(encrypted)).toBe(true);
+    expect(cryptoModule.decryptString(encrypted)).toBe(secret);
+    expect(cryptoModule.decryptString(secret)).toBe(secret);
+    expect(cryptoModule.isEncryptedString(secret)).toBe(false);
+  });
+
   it('uses a fresh IV per call', () => {
     const a = cryptoModule.encryptBuffer(Buffer.from('same'));
     const b = cryptoModule.encryptBuffer(Buffer.from('same'));
