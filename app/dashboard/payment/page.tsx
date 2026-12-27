@@ -14,8 +14,9 @@ import { tiers, ui } from '@/lib/i18n/ar';
 export const metadata: Metadata = { title: 'الدفع والاشتراك' };
 export const dynamic = 'force-dynamic';
 
-export default async function PaymentPage({ searchParams }: { searchParams: Promise<{ submitted?: string }> }) {
-  const { submitted } = await searchParams;
+export default async function PaymentPage({ searchParams }: { searchParams: Promise<{ submitted?: string; purpose?: string }> }) {
+  const { submitted, purpose } = await searchParams;
+  const cardRequest = purpose === 'CARD';
   const user = await requireUser('/dashboard/payment');
   const data = await getDashboardData(user.id);
   const [bank, plans] = await Promise.all([getBankDetails(), getPlans()]);
@@ -27,7 +28,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl">الدفع والاشتراك</h1>
+        <h1 className="text-2xl">{cardRequest ? 'دفع رسم استخراج البطاقة' : 'الدفع والاشتراك'}</h1>
         <p className="mt-2 text-sm text-ink-500">
           الدفع يتم بتحويل بنكي يدوي ثم رفع صورة الإشعار. يُراجع الطلب من المسؤول المالي.
         </p>
@@ -71,8 +72,8 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
         </Alert>
       ) : (
         <Panel>
-          <h2 className="mb-4 text-lg">رفع إشعار التحويل</h2>
-          <PaymentForm plans={plans} />
+          <h2 className="mb-4 text-lg">{cardRequest ? 'رفع إشعار رسم البطاقة' : 'رفع إشعار التحويل'}</h2>
+          <PaymentForm plans={plans} purpose={cardRequest ? 'CARD' : 'MEMBERSHIP'} />
         </Panel>
       )}
 
@@ -96,7 +97,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
                 {data.member.payments.map((payment) => (
                   <tr key={payment.id}>
                     <td className="py-3 text-xs text-ink-500">{formatDateTime(payment.createdAt)}</td>
-                    <td className="py-3">{tiers[payment.tier]}</td>
+                    <td className="py-3">{payment.purpose === 'CARD' ? 'استخراج بطاقة' : tiers[payment.tier]}</td>
                     <td className="py-3">{formatSdg(payment.transferAmount)}</td>
                     <td className="py-3 text-ink-500">{formatSdg(payment.expectedAmount)}</td>
                     <td className="py-3">
