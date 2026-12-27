@@ -44,15 +44,7 @@ const plans: {
     benefits: ['حساب عضو', 'استطلاعات الرأي', 'التطوع في اللجان', 'النشرة البريدية'],
     sortOrder: 1,
   },
-  {
-    tier: 'ORGANIZED',
-    nameAr: 'فئة سابقة',
-    priceSdg: 0,
-    durationDays: null,
-    includesCard: false,
-    benefits: [],
-    sortOrder: 2,
-  },
+
   {
     tier: 'ACTIVE',
     nameAr: 'عضو فعال',
