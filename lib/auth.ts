@@ -5,6 +5,7 @@ import { authenticator } from 'otplib';
 import { env, flags } from './env';
 import { prisma } from './db';
 import { loginSchema } from './validation';
+import { decryptString, encryptString, isEncryptedString } from './crypto';
 
 // Allow one 30s step of clock drift on both sides when checking TOTP codes.
 authenticator.options = { window: 1 };
@@ -64,14 +65,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
+        let memberUpdatedAt = member.updatedAt;
         if (member.role !== 'MEMBER' && member.twoFactorEnabled) {
-          if (!token || !member.twoFactorSecret || !authenticator.check(token, member.twoFactorSecret)) {
+          const secret = member.twoFactorSecret ? decryptString(member.twoFactorSecret) : null;
+          if (!token || !secret || !authenticator.check(token, secret)) {
             await recordFailedLogin();
             return null;
           }
+          if (member.twoFactorSecret && !isEncryptedString(member.twoFactorSecret)) {
+            const upgraded = await prisma.member.update({
+              where: { id: member.id },
+              data: { twoFactorSecret: encryptString(member.twoFactorSecret) },
+              select: { updatedAt: true },
+            });
+            memberUpdatedAt = upgraded.updatedAt;
+          }
         }
-
-        let memberUpdatedAt = member.updatedAt;
         if (member.failedLogins !== 0 || member.lockedUntil) {
           const updated = await prisma.member.update({
             where: { id: member.id },
