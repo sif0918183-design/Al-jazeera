@@ -41,25 +41,42 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (member.lockedUntil && member.lockedUntil > new Date()) return null;
         if (member.accountStatus !== 'ACTIVE') return null;
 
+        const recordFailedLogin = async () => {
+          await prisma.$executeRaw`
+            UPDATE "Member"
+            SET "failedLogins" = "failedLogins" + 1,
+                "lockedUntil" = CASE
+                  WHEN "failedLogins" + 1 >= ${MAX_FAILED_LOGINS}
+                  THEN NOW() + (${LOCK_MINUTES} * INTERVAL '1 minute')
+                  ELSE "lockedUntil"
+                END,
+                "updatedAt" = NOW()
+            WHERE id = ${member.id}
+          `;
+        };
+
         const valid = await verify(member.passwordHash, password).catch(() => false);
         if (!valid) {
-          const failedLogins = member.failedLogins + 1;
-          await prisma.member.update({
-            where: { id: member.id },
-            data: {
-              failedLogins,
-              lockedUntil: failedLogins >= MAX_FAILED_LOGINS ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
-            },
-          });
+          await recordFailedLogin();
           return null;
         }
 
         if (member.role !== 'MEMBER' && member.twoFactorEnabled) {
-          if (!token || !member.twoFactorSecret) return null;
-          if (!authenticator.check(token, member.twoFactorSecret)) return null;
+          if (!token || !member.twoFactorSecret || !authenticator.check(token, member.twoFactorSecret)) {
+            await recordFailedLogin();
+            return null;
+          }
         }
 
-        await prisma.member.update({ where: { id: member.id }, data: { failedLogins: 0, lockedUntil: null } });
+        let memberUpdatedAt = member.updatedAt;
+        if (member.failedLogins !== 0 || member.lockedUntil) {
+          const updated = await prisma.member.update({
+            where: { id: member.id },
+            data: { failedLogins: 0, lockedUntil: null },
+            select: { updatedAt: true },
+          });
+          memberUpdatedAt = updated.updatedAt;
+        }
 
         return {
           id: member.id,
@@ -69,6 +86,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           tier: member.tier,
           status: member.accountStatus,
           twoFactorEnabled: member.twoFactorEnabled,
+          memberUpdatedAt: memberUpdatedAt.getTime(),
         };
       },
     }),
@@ -81,6 +99,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.tier = user.tier ?? 'SUPPORTER';
         token.status = user.status ?? 'ACTIVE';
         token.twoFactorEnabled = user.twoFactorEnabled ?? false;
+        token.memberUpdatedAt = user.memberUpdatedAt ?? Date.now();
       }
       return token;
     },
@@ -90,6 +109,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.user.tier = token.tier ?? 'SUPPORTER';
       session.user.status = token.status ?? 'ACTIVE';
       session.user.twoFactorEnabled = Boolean(token.twoFactorEnabled);
+      session.user.memberUpdatedAt = token.memberUpdatedAt ?? 0;
       return session;
     },
   },
