@@ -1,4 +1,4 @@
-import type { Payment } from '@prisma/client';
+import type { Payment, Tier } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { flags } from '@/lib/env';
 import { sanitizeUpload } from '@/lib/files';
@@ -28,7 +28,7 @@ export async function createPaymentRequest(input: {
   memberId: string;
   memberName: string;
   memberEmail: string;
-  data: PaymentRequestInput;
+  data: Omit<PaymentRequestInput, 'tier'> & { tier: Tier };
   receipt: File;
   meta?: Meta;
 }): Promise<Payment> {
