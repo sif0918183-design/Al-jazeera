@@ -13,17 +13,24 @@ export async function getDashboardData(memberId: string) {
   });
   if (!member) return null;
 
-  const plan = await prisma.membershipPlan.findUnique({ where: { tier: member.tier } });
+  const [plan, cardPayment] = await Promise.all([
+    prisma.membershipPlan.findUnique({ where: { tier: member.tier } }),
+    prisma.payment.findFirst({
+      where: { memberId, purpose: 'CARD', status: { in: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'] } },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
 
   const progress: MembershipProgress = getMembershipProgress({
     accountStatus: member.accountStatus,
     tier: member.tier,
     tierExpiresAt: member.tierExpiresAt,
     planIncludesCard: plan?.includesCard ?? false,
+    cardPayment: cardPayment ? { status: cardPayment.status } : null,
     payment: member.payments[0] ?? null,
     verification: member.verification,
     card: member.card,
   });
 
-  return { member, plan, progress };
+  return { member, plan, progress, cardPayment };
 }
