@@ -222,7 +222,7 @@ export async function disableTwoFactorAction(_prev: ActionState, formData: FormD
 
   const password = String(formData.get('password') ?? '');
   const code = String(formData.get('code') ?? '').trim();
-  if (!password || !/^\\d{6}$/.test(code)) {
+  if (!password || !/^\d{6}$/.test(code)) {
     return { ok: false, message: 'أدخل كلمة المرور الحالية ورمز المصادقة المكوّن من 6 أرقام.' };
   }
 
