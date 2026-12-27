@@ -213,7 +213,7 @@ export async function reviewPayment(input: {
     action: input.decision === 'APPROVED' ? 'PAYMENT_APPROVED' : 'PAYMENT_REJECTED',
     targetType: 'Payment',
     targetId: payment.id,
-    details: { memberId: payment.memberId, reason: input.reason ?? null, amount: payment.transferAmount },
+    details: { memberId: payment.memberId, purpose: payment.purpose, reason: input.reason ?? null, amount: payment.transferAmount },
     ...input.meta,
   });
 
@@ -222,7 +222,7 @@ export async function reviewPayment(input: {
     payment.member.fullName,
     input.decision === 'APPROVED' ? 'تم اعتماد الدفع' : 'تم رفض إشعار الدفع',
     input.decision === 'APPROVED'
-      ? payment.purpose === 'CARD' ? 'تم اعتماد رسم استخراج البطاقة.' : 'تم اعتماد اشتراكك بنجاح.'
+      ? (payment.purpose === 'CARD' ? 'تم اعتماد رسم استخراج البطاقة.' : 'تم اعتماد اشتراكك بنجاح.')
       : `لم يُعتمد إشعار الدفع. ${input.reason ?? 'يرجى رفع إشعار جديد.'}`,
   );
 
