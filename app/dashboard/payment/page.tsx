@@ -67,7 +67,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
 
       {pending ? (
         <Alert tone="warning" title="لديك طلب قيد المراجعة">
-          طلب دفع بمبلغ {formatSdg(pending.transferAmount)} لفئة {tiers[pending.tier]} قيد المراجعة منذ{' '}
+          طلب {pending.purpose === 'CARD' ? 'استخراج بطاقة' : `اشتراك فئة ${tiers[pending.tier]}`} بمبلغ {formatSdg(pending.transferAmount)} قيد المراجعة منذ{' '}
           {formatDate(pending.createdAt)}. لا يمكن رفع طلب جديد قبل مراجعته.
         </Alert>
       ) : (
