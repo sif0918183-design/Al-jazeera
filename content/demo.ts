@@ -117,16 +117,7 @@ export const demoPlans = [
     active: true,
     sortOrder: 1,
   },
-  {
-    tier: 'ORGANIZED' as const,
-    nameAr: 'فئة سابقة',
-    priceSdg: 0,
-    durationDays: null,
-    includesCard: false,
-    benefits: [],
-    active: false,
-    sortOrder: 2,
-  },
+
   {
     tier: 'ACTIVE' as const,
     nameAr: 'عضو فعال',
