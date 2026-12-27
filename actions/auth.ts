@@ -17,6 +17,7 @@ import { nextMembershipNumber } from '@/server/services/membership';
 import { sendPasswordResetEmail, sendVerificationEmail } from '@/server/services/email';
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '@/lib/validation';
 import { ui } from '@/lib/i18n/ar';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 import type { ActionState } from './types';
 
 const ARGON_OPTIONS = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
@@ -136,19 +137,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     throw error;
   }
 
-  const next = String(formData.get('next') ?? '');
-  let destination = '/dashboard';
-  if (next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')) {
-    try {
-      const parsedNext = new URL(next, 'https://tahriraljazira.invalid');
-      if (parsedNext.origin === 'https://tahriraljazira.invalid') {
-        destination = `${parsedNext.pathname}${parsedNext.search}${parsedNext.hash}`;
-      }
-    } catch {
-      destination = '/dashboard';
-    }
-  }
-  redirect(destination);
+  redirect(safeRedirectPath(formData.get('next')));
 }
 
 export async function logoutAction(): Promise<void> {
