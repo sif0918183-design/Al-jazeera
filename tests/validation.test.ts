@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeSudanesePhone } from '@/lib/phone';
-import { contactSchema, loginSchema, paymentRequestSchema, registerSchema, volunteerSchema } from '@/lib/validation';
+import { cardPaymentRequestSchema, contactSchema, loginSchema, paymentRequestSchema, registerSchema, volunteerSchema } from '@/lib/validation';
 
 const validRegistration = {
   fullName: 'محمد أحمد علي',
@@ -70,13 +70,30 @@ describe('login schema', () => {
 describe('payment request schema', () => {
   it('accepts a paid tier with a past transfer date', () => {
     const result = paymentRequestSchema.safeParse({
-      tier: 'ORGANIZED',
-      transferAmount: '5000',
+      tier: 'ACTIVE',
+      transferAmount: '20000',
       transferDate: '2026-01-01',
       referenceNo: 'REF-1',
     });
     expect(result.success).toBe(true);
-    if (result.success) expect(result.data.transferAmount).toBe(5000);
+    if (result.success) expect(result.data.transferAmount).toBe(20000);
+  });
+
+  it('accepts a standalone card-fee request without a membership tier', () => {
+    const result = cardPaymentRequestSchema.safeParse({
+      transferAmount: '50000',
+      transferDate: '2026-01-01',
+      referenceNo: 'CARD-1',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects the retired ORGANIZED tier', () => {
+    expect(paymentRequestSchema.safeParse({
+      tier: 'ORGANIZED',
+      transferAmount: 5000,
+      transferDate: '2026-01-01',
+    }).success).toBe(false);
   });
 
   it('rejects supporter tier and future transfer dates', () => {
