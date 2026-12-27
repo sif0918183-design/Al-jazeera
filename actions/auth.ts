@@ -115,6 +115,14 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
   }
 
+  const meta = requestMeta(await headers());
+  const actionLimit = await rateLimit(
+    `login-action:${meta.ip ?? 'unknown'}:${parsed.data.email.trim().toLowerCase()}`,
+    10,
+    300,
+  );
+  if (!actionLimit.ok) return { ok: false, message: ui.errors.rateLimited };
+
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email.trim().toLowerCase() } });
   if (member) {
     if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
@@ -197,6 +205,8 @@ export async function resetPasswordAction(_prev: ActionState, formData: FormData
 export async function enableTwoFactorAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: ui.errors.unauthorized };
+  const limit = await rateLimit(`enable-2fa:${user.id}`, 5, 300);
+  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
 
   const secret = String(formData.get('secret') ?? '');
   const code = String(formData.get('code') ?? '').trim();
@@ -219,6 +229,8 @@ export async function enableTwoFactorAction(_prev: ActionState, formData: FormDa
 export async function disableTwoFactorAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: ui.errors.unauthorized };
+  const limit = await rateLimit(`disable-2fa:${user.id}`, 5, 300);
+  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
 
   const password = String(formData.get('password') ?? '');
   const code = String(formData.get('code') ?? '').trim();
