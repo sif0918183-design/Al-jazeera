@@ -115,17 +115,18 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   }
 
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email.trim().toLowerCase() } });
-  if (!member) return { ok: false, message: ui.errors.invalidCredentials };
-  if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
-  if (member.accountStatus === 'PENDING_EMAIL_VERIFICATION') return { ok: false, message: ui.errors.emailNotVerified };
-  if (member.accountStatus !== 'ACTIVE') return { ok: false, message: ui.errors.accountSuspended };
-  if (member.role !== 'MEMBER' && member.twoFactorEnabled && !parsed.data.token) {
-    return { ok: false, message: ui.errors.twoFactorRequired, errors: { token: ['رمز التحقق مطلوب'] } };
+  if (member) {
+    if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
+    if (member.accountStatus === 'PENDING_EMAIL_VERIFICATION') return { ok: false, message: ui.errors.emailNotVerified };
+    if (member.accountStatus !== 'ACTIVE') return { ok: false, message: ui.errors.accountSuspended };
+    if (member.role !== 'MEMBER' && member.twoFactorEnabled && !parsed.data.token) {
+      return { ok: false, message: ui.errors.twoFactorRequired, errors: { token: ['رمز التحقق مطلوب'] } };
+    }
   }
 
   try {
     await signIn('credentials', {
-      email: parsed.data.email,
+      email: parsed.data.email.trim().toLowerCase(),
       password: parsed.data.password,
       token: parsed.data.token ?? '',
       redirect: false,
