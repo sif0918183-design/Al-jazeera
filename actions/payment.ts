@@ -50,7 +50,7 @@ export async function submitPaymentAction(_prev: ActionState, formData: FormData
       memberId: user.id,
       memberName: member.fullName,
       memberEmail: member.email,
-      data: { ...parsed.data, tier: purpose === 'CARD' ? member.tier : ('tier' in parsed.data ? parsed.data.tier : member.tier) },
+      data: { ...parsed.data, tier: purpose === 'CARD' ? member.tier : (parsed.data as { tier: 'ACTIVE' | 'INSTITUTIONAL_SPONSOR' }).tier },
       purpose,
       receipt,
     });
