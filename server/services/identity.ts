@@ -6,7 +6,7 @@ import { STORAGE_FOLDERS, buildStorageKey, deleteObject, putObject } from '@/lib
 import { recordAudit } from '@/lib/audit';
 import { canReviewBoth } from '@/lib/rbac';
 import type { IdentityInput } from '@/lib/validation';
-import { ServiceError } from './payment';
+import { CARD_FEE_SDG, ServiceError } from './payment';
 import { issueCardForMember } from './card';
 import { sendMembershipUpdate } from './email';
 import { markFileReviewed, recordStoredFile, retirePreviousFiles } from './files';
@@ -26,7 +26,14 @@ export async function submitIdentity(input: {
   });
   if (!member) throw new ServiceError('MEMBER_NOT_FOUND');
   if (member.accountStatus !== 'ACTIVE') throw new ServiceError('ACCOUNT_NOT_ACTIVE');
-  if (member.tier === 'SUPPORTER') throw new ServiceError('TIER_WITHOUT_CARD');
+  const plan = await prisma.membershipPlan.findUnique({ where: { tier: member.tier } });
+  const approvedCardPayment = member.tier === 'SUPPORTER'
+    ? await prisma.payment.findFirst({
+        where: { memberId: input.memberId, purpose: 'CARD', status: 'APPROVED', expectedAmount: CARD_FEE_SDG },
+        select: { id: true },
+      })
+    : null;
+  if (!plan?.includesCard && !approvedCardPayment) throw new ServiceError('CARD_PAYMENT_REQUIRED');
   if (member.tierExpiresAt && member.tierExpiresAt.getTime() < Date.now()) throw new ServiceError('TIER_EXPIRED');
   if (member.verification?.status === 'APPROVED') throw new ServiceError('IDENTITY_ALREADY_APPROVED');
   if (member.verification?.status === 'UNDER_REVIEW') throw new ServiceError('IDENTITY_UNDER_REVIEW');
