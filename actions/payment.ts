@@ -5,8 +5,8 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/session';
 import { rateLimit } from '@/lib/rate-limit';
-import { paymentRequestSchema } from '@/lib/validation';
-import { paymentRequestSchema as schema } from '@/lib/validation';
+import { cardPaymentRequestSchema, paymentRequestSchema } from '@/lib/validation';
+
 import { ui } from '@/lib/i18n/ar';
 import { createPaymentRequest, ServiceError } from '@/server/services/payment';
 import { serviceErrorMessage } from '@/lib/error-messages';
@@ -20,13 +20,16 @@ export async function submitPaymentAction(_prev: ActionState, formData: FormData
   const limit = await rateLimit(`payment:${user.id}`, 5, 3600);
   if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
 
-  const parsed = paymentRequestSchema.safeParse({
-    tier: formData.get('tier'),
+  const purpose = formData.get('purpose') === 'CARD' ? 'CARD' : 'MEMBERSHIP';
+  const paymentFields = {
     transferAmount: formData.get('transferAmount'),
     transferDate: formData.get('transferDate'),
     referenceNo: formData.get('referenceNo') ?? '',
     memberNote: formData.get('memberNote') ?? '',
-  });
+  };
+  const parsed = purpose === 'CARD'
+    ? cardPaymentRequestSchema.safeParse(paymentFields)
+    : paymentRequestSchema.safeParse({ ...paymentFields, tier: formData.get('tier') });
   if (!parsed.success) {
     return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
   }
@@ -38,7 +41,7 @@ export async function submitPaymentAction(_prev: ActionState, formData: FormData
 
   const member = await prisma.member.findUnique({
     where: { id: user.id },
-    select: { fullName: true, email: true },
+    select: { fullName: true, email: true, tier: true },
   });
   if (!member) return { ok: false, message: ui.errors.unauthorized };
 
@@ -61,4 +64,4 @@ export async function submitPaymentAction(_prev: ActionState, formData: FormData
   redirect('/dashboard/payment?submitted=1');
 }
 
-export { schema as paymentSchema };
+
