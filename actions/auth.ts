@@ -89,7 +89,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   });
 
   const token = await issueEmailToken(member.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
-  await sendVerificationEmail(member.email, member.fullName, token);
+  const verificationEmailSent = await sendVerificationEmail(member.email, member.fullName, token);
   await recordAudit({
     actorId: member.id,
     actorRole: 'MEMBER',
@@ -99,6 +99,10 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     details: { membershipNo: member.membershipNo },
     ...meta,
   });
+
+  if (!verificationEmailSent) {
+    return { ok: false, message: 'تم إنشاء الحساب، لكن تعذّر إرسال رسالة التحقق حالياً. استخدم خيار إعادة إرسال رسالة التحقق بعد تهيئة البريد.' };
+  }
 
   redirect('/verify-email?sent=1');
 }
