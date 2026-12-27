@@ -114,8 +114,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
   }
 
-  const meta = requestMeta(await headers());
-  const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
+  const member = await prisma.member.findUnique({ where: { email: parsed.data.email.trim().toLowerCase() } });
   if (!member) return { ok: false, message: ui.errors.invalidCredentials };
   if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
   if (member.accountStatus === 'PENDING_EMAIL_VERIFICATION') return { ok: false, message: ui.errors.emailNotVerified };
