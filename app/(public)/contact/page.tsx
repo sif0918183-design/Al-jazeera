@@ -6,6 +6,8 @@ import { ContactForm } from '@/components/forms/ContactForm';
 import { prisma } from '@/lib/db';
 import { env } from '@/lib/env';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'اتصل بنا',
   description: 'تواصل مع حركة تحرير الجزيرة – السودان.',
