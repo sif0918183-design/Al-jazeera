@@ -14,6 +14,7 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL ?? '',
   fileEncryptionKey: process.env.FILE_ENCRYPTION_KEY ?? '',
   emailFrom: process.env.EMAIL_FROM ?? 'حركة تحرير الجزيرة <no-reply@tahriraljazira.sd>',
+  contactEmail: process.env.CONTACT_EMAIL?.trim().toLowerCase() || 'altahreer.sd@gmail.com',
   resendApiKey: process.env.RESEND_API_KEY ?? '',
   rateLimitUrl: process.env.RATE_LIMIT_REDIS_URL ?? '',
   rateLimitToken: process.env.RATE_LIMIT_REDIS_TOKEN ?? '',
