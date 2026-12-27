@@ -79,7 +79,7 @@ const settings: Record<string, string> = {
   'bank.beneficiary': 'حركة تحرير الجزيرة – السودان',
   'bank.currency': 'SDG',
   'bank.method': 'تحويل يدوي',
-  'contact.email': 'info@tahriraljazira.sd',
+  'contact.email': 'altahreer.sd@gmail.com',
   'site.tagline': 'الجزيرة… أرض وكرامة',
   'site.slogan': 'الحقوق لا تُمنح… تُنتزع',
   'card.showPhoto': 'false',
