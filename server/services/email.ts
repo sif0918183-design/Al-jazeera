@@ -97,7 +97,7 @@ export async function sendContactMessage(input: {
   }
   const setting = await prisma.siteSetting.findUnique({ where: { key: 'contact.email' } }).catch(() => null);
   const recipient = setting?.value?.trim().toLowerCase() || env.contactEmail;
-  const safeSubject = input.subject.replace(/[\\r\\n]+/g, ' ').trim();
+  const safeSubject = input.subject.replace(/[\r\n]+/g, ' ').trim();
   return send({
     to: recipient,
     subject: `رسالة من الموقع: ${safeSubject}`,
