@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { AuthError } from 'next-auth';
+import { Prisma } from '@prisma/client';
 import { hash, verify } from '@node-rs/argon2';
 import { authenticator } from 'otplib';
 import { prisma } from '@/lib/db';
@@ -19,6 +20,7 @@ import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema 
 import { ui } from '@/lib/i18n/ar';
 import { decryptString, encryptString } from '@/lib/crypto';
 import { safeRedirectPath } from '@/lib/safe-redirect';
+import { isRetryOfPendingRegistration } from '@/server/services/registration';
 import type { ActionState } from './types';
 
 const ARGON_OPTIONS = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
@@ -55,9 +57,24 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   const data = parsed.data;
   const existing = await prisma.member.findFirst({
     where: { OR: [{ email: data.email }, { phone: data.phone }] },
-    select: { email: true, phone: true },
+    select: { id: true, email: true, phone: true, accountStatus: true },
   });
+
+  // A repeated submit must resume the existing unverified account instead of
+  // reporting it as a conflicting registration.
   if (existing) {
+    if (isRetryOfPendingRegistration(existing, data)) {
+      const token = await issueEmailToken(existing.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
+      const delivered = await sendVerificationEmail(existing.email, data.fullName, token);
+      if (!delivered) {
+        return {
+          ok: false,
+          message: 'حسابك موجود ولم يُفعّل بعد، لكن تعذّر إرسال رسالة التحقق. حاول إعادة الإرسال لاحقاً.',
+        };
+      }
+      redirect('/verify-email?sent=1&resent=1');
+    }
+
     return {
       ok: false,
       message: 'يوجد حساب مسجّل بهذا البريد أو رقم الهاتف.',
@@ -67,27 +84,58 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
 
   const passwordHash = await hash(data.password, ARGON_OPTIONS);
 
-  const member = await prisma.$transaction(async (tx) => {
-    const membershipNo = await nextMembershipNumber(tx);
-    return tx.member.create({
-      data: {
-        membershipNo,
-        fullName: data.fullName,
-        email: data.email,
-        phone: data.phone,
-        passwordHash,
-        nationality: data.nationality,
-        birthDate: data.birthDate,
-        currentState: data.currentState,
-        originState: data.originState,
-        profession: data.profession,
-        interests: data.interests,
-        consentAt: new Date(),
-        accountStatus: 'PENDING_EMAIL_VERIFICATION',
-        tier: 'SUPPORTER',
-      },
+  let member;
+  try {
+    member = await prisma.$transaction(async (tx) => {
+      const membershipNo = await nextMembershipNumber(tx);
+      return tx.member.create({
+        data: {
+          membershipNo,
+          fullName: data.fullName,
+          email: data.email,
+          phone: data.phone,
+          passwordHash,
+          nationality: data.nationality,
+          birthDate: data.birthDate,
+          currentState: data.currentState,
+          originState: data.originState,
+          profession: data.profession,
+          interests: data.interests,
+          consentAt: new Date(),
+          accountStatus: 'PENDING_EMAIL_VERIFICATION',
+          tier: 'SUPPORTER',
+        },
+      });
     });
-  });
+  } catch (error) {
+    // Two simultaneous requests can both pass the preflight lookup. Recover
+    // only when the unique conflict is actually this email/phone pair.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const raced = await prisma.member.findFirst({
+        where: { OR: [{ email: data.email }, { phone: data.phone }] },
+        select: { id: true, email: true, phone: true, accountStatus: true },
+      });
+      if (raced && isRetryOfPendingRegistration(raced, data)) {
+        const token = await issueEmailToken(raced.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
+        const delivered = await sendVerificationEmail(raced.email, data.fullName, token);
+        if (!delivered) {
+          return {
+            ok: false,
+            message: 'حسابك موجود ولم يُفعّل بعد، لكن تعذّر إرسال رسالة التحقق. حاول إعادة الإرسال لاحقاً.',
+          };
+        }
+        redirect('/verify-email?sent=1&resent=1');
+      }
+      if (raced) {
+        return {
+          ok: false,
+          message: 'يوجد حساب مسجّل بهذا البريد أو رقم الهاتف.',
+          errors: raced.email === data.email ? { email: ['البريد مستخدم مسبقاً'] } : { phone: ['الهاتف مستخدم مسبقاً'] },
+        };
+      }
+    }
+    throw error;
+  }
 
   const token = await issueEmailToken(member.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
   const verificationEmailSent = await sendVerificationEmail(member.email, member.fullName, token);
