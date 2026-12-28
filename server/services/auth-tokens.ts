@@ -27,12 +27,12 @@ export async function issueEmailToken(
  */
 export async function issueEmailVerificationCode(memberId: string): Promise<string> {
   const code = String(randomInt(100000, 1000000));
-  const tokenHash = hmac(memberId + ':' + code, env.authSecret);
+  const tokenHash = 'CODE:' + hmac(memberId + ':' + code, env.authSecret);
   const now = new Date();
 
   await prisma.$transaction([
     prisma.emailToken.updateMany({
-      where: { memberId, type: 'EMAIL_VERIFY', usedAt: null },
+      where: { memberId, type: 'EMAIL_VERIFY', usedAt: null, tokenHash: { startsWith: 'CODE:' } },
       data: { usedAt: now },
     }),
     prisma.emailToken.create({
@@ -52,7 +52,7 @@ export async function verifyEmailCode(email: string, code: string): Promise<stri
   const member = await prisma.member.findUnique({ where: { email }, select: { id: true } });
   if (!member) return null;
 
-  const tokenHash = hmac(member.id + ':' + code, env.authSecret);
+  const tokenHash = 'CODE:' + hmac(member.id + ':' + code, env.authSecret);
   const now = new Date();
   return prisma.$transaction(async (tx) => {
     const token = await tx.emailToken.findUnique({ where: { tokenHash } });
