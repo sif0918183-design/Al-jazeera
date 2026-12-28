@@ -5,6 +5,7 @@ import { flags } from '@/lib/env';
 import { Alert } from '@/components/ui/Alert';
 import { ButtonLink } from '@/components/ui/Button';
 import { ResendVerificationForm } from '@/components/forms/ResendVerificationForm';
+import { VerifyEmailCodeForm } from '@/components/forms/VerifyEmailCodeForm';
 
 export const metadata: Metadata = { title: 'تأكيد البريد الإلكتروني' };
 export const dynamic = 'force-dynamic';
@@ -12,9 +13,9 @@ export const dynamic = 'force-dynamic';
 export default async function VerifyEmailPage({
   searchParams,
 }: {
-  searchParams: Promise<{ token?: string; sent?: string }>;
+  searchParams: Promise<{ token?: string; sent?: string; verified?: string }>;
 }) {
-  const { token, sent } = await searchParams;
+  const { token, sent, verified } = await searchParams;
 
   if (!flags.database) {
     return (
@@ -23,6 +24,16 @@ export default async function VerifyEmailPage({
         <Alert tone="warning" className="mt-4">
           قاعدة البيانات غير مهيأة، لذلك لا يمكن تأكيد البريد في وضع العرض التجريبي.
         </Alert>
+      </div>
+    );
+  }
+
+  if (verified === '1') {
+    return (
+      <div>
+        <h1 className="text-2xl">تم تأكيد بريدك</h1>
+        <Alert tone="success" className="mt-4">تم التحقق من الرمز وتفعيل عضويتك الأساسية بنجاح.</Alert>
+        <ButtonLink href="/login" className="mt-6 w-full">تسجيل الدخول</ButtonLink>
       </div>
     );
   }
@@ -49,7 +60,8 @@ export default async function VerifyEmailPage({
         <Alert tone="error" className="mt-4">
           رابط التأكيد غير صالح أو منتهي. اطلب رابطاً جديداً من الأسفل.
         </Alert>
-        <ResendVerificationForm />
+        <VerifyEmailCodeForm />
+      <div className="mt-8 border-t border-ink-100 pt-5"><ResendVerificationForm /></div>
       </div>
     );
   }
@@ -59,8 +71,8 @@ export default async function VerifyEmailPage({
       <h1 className="text-2xl">تأكيد البريد الإلكتروني</h1>
       <p className="mt-2 text-sm leading-7 text-ink-500">
         {sent
-          ? 'أرسلنا رابط التحقق إلى بريدك الإلكتروني. افتح الرسالة واضغط الرابط لتفعيل العضوية.'
-          : 'أدخل بريدك الإلكتروني لإعادة إرسال رابط التحقق.'}
+          ? 'أرسلنا رمزاً مكوّناً من 6 أرقام إلى بريدك الإلكتروني. أدخله أدناه لتفعيل العضوية.'
+          : 'أدخل الرمز الذي وصلك بالبريد، أو اطلب إعادة إرساله.'}
       </p>
       {flags.email ? null : (
         <Alert tone="warning" className="mt-4">
