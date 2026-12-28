@@ -11,23 +11,30 @@ import { formatSdg } from '@/lib/utils';
 import type { PlanView } from '@/server/services/content';
 import { PersistentForm } from './PersistentForm';
 
-export function PaymentForm({ plans }: { plans: PlanView[] }) {
+export function PaymentForm({ plans, purpose = 'MEMBERSHIP' }: { plans: PlanView[]; purpose?: 'MEMBERSHIP' | 'CARD' }) {
   const [state, formAction] = useActionState<ActionState, FormData>(submitPaymentAction, null);
   const paidPlans = plans.filter((plan) => plan.priceSdg > 0);
 
   return (
     <PersistentForm action={formAction} state={state} className="space-y-4">
+      <input type="hidden" name="purpose" value={purpose} />
       {state && !state.ok && state.message ? <Alert tone="error">{state.message}</Alert> : null}
 
-      <Field label="الفئة المطلوبة" htmlFor="tier" required error={state?.errors?.tier}>
-        <Select id="tier" name="tier" defaultValue={paidPlans[1]?.tier ?? paidPlans[0]?.tier} required>
-          {paidPlans.map((plan) => (
-            <option key={plan.tier} value={plan.tier}>
-              {plan.nameAr} — {formatSdg(plan.priceSdg)}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      {purpose === 'CARD' ? (
+        <Alert tone="info" title="رسم استخراج البطاقة">
+          50,000 جنيه سوداني. هذا الطلب مستقل عن اشتراك العضوية ولا يغيّر فئتك الحالية.
+        </Alert>
+      ) : (
+        <Field label="الفئة المطلوبة" htmlFor="tier" required error={state?.errors?.tier}>
+          <Select id="tier" name="tier" defaultValue={paidPlans[0]?.tier} required>
+            {paidPlans.map((plan) => (
+              <option key={plan.tier} value={plan.tier}>
+                {plan.nameAr} — {formatSdg(plan.priceSdg)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="المبلغ المحوَّل (ج.س)" htmlFor="transferAmount" required error={state?.errors?.transferAmount}>

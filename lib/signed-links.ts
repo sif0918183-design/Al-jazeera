@@ -13,7 +13,11 @@ type TokenPayload = {
 const TTL_SECONDS = 300;
 
 function secret(): string {
-  return env.authSecret || 'insecure-development-secret';
+  if (env.authSecret) return env.authSecret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET is required to sign file links in production.');
+  }
+  return 'dev-insecure-secret-change-me';
 }
 
 export function createFileToken(key: string, purpose: FilePurpose, actorId: string): string {

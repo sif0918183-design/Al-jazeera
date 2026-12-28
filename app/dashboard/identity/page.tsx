@@ -22,7 +22,8 @@ export default async function IdentityPage({ searchParams }: { searchParams: Pro
 
   const { member, plan } = data;
   const verification = member.verification;
-  const eligible = member.tier !== 'SUPPORTER' && (plan?.includesCard ?? false);
+  const approvedCardPayment = data.cardPayment?.status === 'APPROVED';
+  const eligible = member.tier === 'SUPPORTER' ? approvedCardPayment : (plan?.includesCard ?? false);
 
   return (
     <div className="space-y-6">
@@ -37,9 +38,11 @@ export default async function IdentityPage({ searchParams }: { searchParams: Pro
 
       {!eligible ? (
         <Alert tone="warning" title="الفئة الحالية لا تتضمن بطاقة">
-          البطاقة الإلكترونية متاحة لفئات العضو المنظم والعضو الفعال والراعي المؤسسي بعد اعتماد الدفع.{' '}
-          <Link href="/dashboard/payment" className="font-semibold underline">
-            ترقية العضوية
+          {member.tier === 'SUPPORTER'
+            ? 'لاستخراج بطاقة العضو العام، يجب اعتماد رسم البطاقة أولاً (50,000 جنيه سوداني).'
+            : 'يجب أن تكون العضوية سارية ومعتمدة قبل تقديم بيانات الهوية.'}{' '}
+          <Link href={member.tier === 'SUPPORTER' ? '/dashboard/payment?purpose=CARD' : '/dashboard/payment'} className="font-semibold underline">
+            {member.tier === 'SUPPORTER' ? 'دفع رسم البطاقة' : 'ترقية العضوية'}
           </Link>
         </Alert>
       ) : null}

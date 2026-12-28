@@ -9,6 +9,7 @@ type SchemaState = { state: 'unconfigured' | 'ready' | 'outdated' | 'unreachable
 const REQUIRED_COLUMNS = [
   { table: 'Statement', column: 'coverImage' },
   { table: 'NewsPost', column: 'coverImage' },
+  { table: 'Payment', column: 'purpose' },
 ] as const;
 
 async function checkSchema(): Promise<SchemaState> {
@@ -25,7 +26,7 @@ async function checkSchema(): Promise<SchemaState> {
       select table_name || '.' || column_name as name
       from information_schema.columns
       where table_schema = 'public'
-        and table_name in ('Statement', 'NewsPost')
+        and table_name in ('Statement', 'NewsPost', 'Payment')
         and column_name = 'coverImage'
     `;
 
@@ -45,14 +46,10 @@ async function checkSchema(): Promise<SchemaState> {
 
 export async function GET() {
   const schema = await checkSchema();
+  const ready = schema.state === 'ready';
 
-  return NextResponse.json({
-    status: schema.state === 'unreachable' ? 'degraded' : 'ok',
-    database: flags.database ? 'configured' : 'missing',
-    schema,
-    storage: flags.storage ? 'configured' : 'local',
-    email: flags.email ? 'configured' : 'console',
-    encryption: flags.encryption ? 'enabled' : 'disabled',
-    timestamp: new Date().toISOString(),
-  });
+  return NextResponse.json(
+    { status: ready ? 'ok' : 'degraded', timestamp: new Date().toISOString() },
+    { status: ready ? 200 : 503 },
+  );
 }

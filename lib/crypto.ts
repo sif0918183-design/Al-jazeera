@@ -32,6 +32,22 @@ export function decryptBuffer(stored: Buffer): Buffer {
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 }
 
+const STRING_PREFIX = 'TJSTR1:';
+
+export function encryptString(value: string): string {
+  return STRING_PREFIX + encryptBuffer(Buffer.from(value, 'utf8')).toString('base64');
+}
+
+/** Existing plaintext secrets remain readable and can be upgraded after successful login. */
+export function decryptString(value: string): string {
+  if (!value.startsWith(STRING_PREFIX)) return value;
+  return decryptBuffer(Buffer.from(value.slice(STRING_PREFIX.length), 'base64')).toString('utf8');
+}
+
+export function isEncryptedString(value: string): boolean {
+  return value.startsWith(STRING_PREFIX);
+}
+
 export function sha256(buffer: Buffer): string {
   return crypto.createHash('sha256').update(buffer).digest('hex');
 }

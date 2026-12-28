@@ -1,4 +1,4 @@
-import type { Payment } from '@prisma/client';
+import type { Payment, Tier } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { flags } from '@/lib/env';
 import { sanitizeUpload } from '@/lib/files';
@@ -11,6 +11,9 @@ import { computeTierExpiry } from './membership';
 import { getBankDetails } from './content';
 import { sendMembershipUpdate } from './email';
 import { markFileReviewed, recordStoredFile } from './files';
+import { issueCardForMember } from './card';
+
+export const CARD_FEE_SDG = 50_000;
 
 export class ServiceError extends Error {
   constructor(public readonly code: string) {
@@ -25,12 +28,32 @@ export async function createPaymentRequest(input: {
   memberId: string;
   memberName: string;
   memberEmail: string;
-  data: PaymentRequestInput;
+  data: Omit<PaymentRequestInput, 'tier'> & { tier: Tier };
+  purpose?: 'MEMBERSHIP' | 'CARD';
   receipt: File;
   meta?: Meta;
 }): Promise<Payment> {
-  const plan = await prisma.membershipPlan.findUnique({ where: { tier: input.data.tier } });
-  if (!plan || !plan.active) throw new ServiceError('PLAN_UNAVAILABLE');
+  const purpose = input.purpose ?? 'MEMBERSHIP';
+  const member = await prisma.member.findUnique({
+    where: { id: input.memberId },
+    select: { tier: true, card: { select: { status: true } } },
+  });
+  if (!member) throw new ServiceError('MEMBER_NOT_FOUND');
+
+  const plan = purpose === 'MEMBERSHIP'
+    ? await prisma.membershipPlan.findUnique({ where: { tier: input.data.tier } })
+    : null;
+  if (purpose === 'MEMBERSHIP' && (!plan || !plan.active || input.data.tier === 'SUPPORTER')) {
+    throw new ServiceError('PLAN_UNAVAILABLE');
+  }
+  if (purpose === 'CARD') {
+    if (member.tier !== 'SUPPORTER' || input.data.tier !== member.tier) {
+      throw new ServiceError('CARD_PURPOSE_INVALID');
+    }
+    if (member.card?.status === 'ACTIVE') throw new ServiceError('CARD_ALREADY_ISSUED');
+  }
+
+  const expectedAmount = purpose === 'CARD' ? CARD_FEE_SDG : plan!.priceSdg;
 
   const pending = await prisma.payment.findFirst({ where: { memberId: input.memberId, status: 'UNDER_REVIEW' } });
   if (pending) throw new ServiceError('PENDING_PAYMENT_EXISTS');
@@ -52,8 +75,9 @@ export async function createPaymentRequest(input: {
     const created = await tx.payment.create({
       data: {
         memberId: input.memberId,
-        tier: input.data.tier,
-        expectedAmount: plan.priceSdg,
+        tier: purpose === 'CARD' ? member.tier : input.data.tier,
+        purpose,
+        expectedAmount,
         transferAmount: input.data.transferAmount,
         transferDate: input.data.transferDate,
         referenceNo: input.data.referenceNo || null,
@@ -88,7 +112,7 @@ export async function createPaymentRequest(input: {
     action: 'PAYMENT_SUBMITTED',
     targetType: 'Payment',
     targetId: payment.id,
-    details: { tier: payment.tier, amount: payment.transferAmount },
+    details: { tier: payment.tier, purpose: payment.purpose, amount: payment.transferAmount },
     ...input.meta,
   });
 
@@ -112,7 +136,7 @@ export async function reviewPayment(input: {
   const payment = await prisma.payment.findUnique({
     where: { id: input.paymentId },
     include: {
-      member: { include: { verification: { select: { reviewedById: true } } } },
+      member: { include: { verification: { select: { reviewedById: true, status: true } } } },
     },
   });
   if (!payment) throw new ServiceError('PAYMENT_NOT_FOUND');
@@ -126,8 +150,15 @@ export async function reviewPayment(input: {
     throw new ServiceError('SEPARATION_OF_DUTIES');
   }
 
-  const plan = await prisma.membershipPlan.findUnique({ where: { tier: payment.tier } });
-  if (!plan) throw new ServiceError('PLAN_UNAVAILABLE');
+  const plan = payment.purpose === 'MEMBERSHIP' && payment.tier !== 'ORGANIZED'
+    ? await prisma.membershipPlan.findFirst({ where: { tier: payment.tier, active: true } })
+    : null;
+  if (payment.purpose === 'MEMBERSHIP' && (!plan || payment.tier === 'ORGANIZED')) {
+    throw new ServiceError('PLAN_UNAVAILABLE');
+  }
+  if (payment.purpose === 'CARD' && (payment.expectedAmount !== CARD_FEE_SDG || payment.member.tier !== 'SUPPORTER')) {
+    throw new ServiceError('CARD_PURPOSE_INVALID');
+  }
 
   const updated = await prisma.$transaction(async (tx) => {
     const saved = await tx.payment.update({
@@ -142,7 +173,7 @@ export async function reviewPayment(input: {
 
     await markFileReviewed(tx, { memberId: payment.memberId, fileType: 'PAYMENT_RECEIPT' }, input.actor.id);
 
-    if (input.decision === 'APPROVED') {
+    if (input.decision === 'APPROVED' && payment.purpose === 'MEMBERSHIP' && plan) {
       const now = new Date();
       const base =
         payment.member.tierExpiresAt && payment.member.tierExpiresAt.getTime() > now.getTime()
@@ -160,7 +191,9 @@ export async function reviewPayment(input: {
         title: input.decision === 'APPROVED' ? 'تم اعتماد الدفع' : 'تم رفض إشعار الدفع',
         body:
           input.decision === 'APPROVED'
-            ? 'تم اعتماد اشتراكك. يمكنك الآن إكمال بيانات البطاقة الإلكترونية إن لم تكن موثّقاً.'
+            ? (payment.purpose === 'CARD'
+                ? 'تم اعتماد رسم استخراج البطاقة. إذا اكتمل التحقق من الهوية فستصدر البطاقة.'
+                : 'تم اعتماد اشتراكك. يمكنك الآن إكمال بيانات البطاقة الإلكترونية إن لم تكن موثّقاً.')
             : `لم يُعتمد الإشعار. ${input.reason ?? ''}`.trim(),
       },
     });
@@ -168,13 +201,21 @@ export async function reviewPayment(input: {
     return saved;
   });
 
+  if (input.decision === 'APPROVED' && payment.purpose === 'CARD' && payment.member.verification?.status === 'APPROVED') {
+    try {
+      await issueCardForMember(payment.memberId, input.actor, input.meta);
+    } catch (error) {
+      console.error('[payment] card issuance deferred after approved card fee', (error as Error).message);
+    }
+  }
+
   await recordAudit({
     actorId: input.actor.id,
     actorRole: input.actor.role,
     action: input.decision === 'APPROVED' ? 'PAYMENT_APPROVED' : 'PAYMENT_REJECTED',
     targetType: 'Payment',
     targetId: payment.id,
-    details: { memberId: payment.memberId, reason: input.reason ?? null, amount: payment.transferAmount },
+    details: { memberId: payment.memberId, purpose: payment.purpose, reason: input.reason ?? null, amount: payment.transferAmount },
     ...input.meta,
   });
 
@@ -183,7 +224,7 @@ export async function reviewPayment(input: {
     payment.member.fullName,
     input.decision === 'APPROVED' ? 'تم اعتماد الدفع' : 'تم رفض إشعار الدفع',
     input.decision === 'APPROVED'
-      ? 'تم اعتماد اشتراكك بنجاح.'
+      ? (payment.purpose === 'CARD' ? 'تم اعتماد رسم استخراج البطاقة.' : 'تم اعتماد اشتراكك بنجاح.')
       : `لم يُعتمد إشعار الدفع. ${input.reason ?? 'يرجى رفع إشعار جديد.'}`,
   );
 

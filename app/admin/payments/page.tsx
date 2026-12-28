@@ -32,7 +32,7 @@ export default async function AdminPaymentsPage({
 
       {done === 'approved' || done === 'rejected' ? (
         <Alert tone="success">
-          {done === 'approved' ? 'تم اعتماد الدفع وتحديث عضوية العضو.' : 'تم رفض إشعار الدفع وإبلاغ العضو بالسبب.'}
+          {done === 'approved' ? 'تم اعتماد طلب الدفع. تُحدَّث العضوية فقط عند اعتماد اشتراك، ولا يغيّر رسم البطاقة فئة العضو.' : 'تم رفض إشعار الدفع وإبلاغ العضو بالسبب.'}
         </Alert>
       ) : null}
 
@@ -54,7 +54,7 @@ export default async function AdminPaymentsPage({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="warning">بانتظار المراجعة</Badge>
-                    <Badge tone="info">{tiers[payment.tier]}</Badge>
+                    <Badge tone="info">{payment.purpose === 'CARD' ? 'رسم استخراج بطاقة' : tiers[payment.tier]}</Badge>
                   </div>
                 </div>
 

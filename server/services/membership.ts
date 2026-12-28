@@ -17,6 +17,7 @@ export type ProgressInput = {
   tierExpiresAt: Date | null;
   planIncludesCard: boolean;
   payment?: { status: PaymentStatus | string } | null;
+  cardPayment?: { status: PaymentStatus | string } | null;
   verification?: { status: ReviewStatus | string } | null;
   card?: { status: CardStatus | string } | null;
 };
@@ -37,23 +38,42 @@ export function getMembershipProgress(input: ProgressInput): MembershipProgress 
     { key: 'email', label: 'تأكيد البريد الإلكتروني', state: emailVerified ? 'done' : 'pending' },
   ];
 
-  if (!needsCard) {
+  if (!needsCard && input.tier === 'SUPPORTER' && input.cardPayment?.status === 'APPROVED') {
+    const verificationState: ProgressStepState =
+      input.verification?.status === 'APPROVED' ? 'done'
+        : input.verification?.status === 'UNDER_REVIEW' ? 'underReview'
+          : input.verification?.status === 'REJECTED' ? 'rejected' : 'pending';
+    const cardState: ProgressStepState = input.card?.status === 'ACTIVE' ? 'done' : 'pending';
     steps.push(
-      { key: 'payment', label: 'الاشتراك المدفوع', state: 'notRequired' },
+      { key: 'payment', label: 'رسم البطاقة', state: 'done' },
+      { key: 'identity', label: 'التحقق من الهوية', state: verificationState },
+      { key: 'card', label: 'البطاقة الإلكترونية', state: cardState },
+    );
+    const overall = !emailVerified ? 'بانتظار تأكيد البريد الإلكتروني'
+      : verificationState === 'underReview' ? 'بانتظار مراجعة الهوية'
+        : verificationState === 'rejected' ? 'تم رفض التحقق من الهوية'
+          : verificationState === 'pending' ? 'أكمل بيانات البطاقة الإلكترونية'
+            : cardState === 'done' ? 'البطاقة صادرة' : 'بانتظار إصدار البطاقة';
+    const nextAction = !emailVerified ? { href: '/verify-email', label: 'أكمل تأكيد البريد' }
+      : verificationState === 'pending' || verificationState === 'rejected' ? { href: '/dashboard/identity', label: 'أكمل بيانات البطاقة' }
+        : cardState === 'done' ? { href: '/dashboard/card', label: 'عرض البطاقة' } : null;
+    return { steps, percent: Math.round((steps.filter((step) => step.state === 'done').length / steps.length) * 100), overall, nextAction };
+  }
+
+  if (!needsCard) {
+    const feeState = input.cardPayment?.status === 'UNDER_REVIEW' ? 'underReview'
+      : input.cardPayment?.status === 'REJECTED' ? 'rejected' : 'pending';
+    steps.push(
+      { key: 'payment', label: 'رسم استخراج البطاقة', state: feeState },
       { key: 'identity', label: 'التحقق من الهوية', state: 'notRequired' },
       { key: 'card', label: 'البطاقة الإلكترونية', state: 'notRequired' },
     );
-    const overall = !emailVerified
-      ? 'بانتظار تأكيد البريد الإلكتروني'
-      : tierActive
-        ? `عضو ${tiers[input.tier] ?? ''} نشط`
-        : 'عضو داعم نشط';
-    return {
-      steps,
-      percent: emailVerified ? 100 : 25,
-      overall,
-      nextAction: emailVerified ? null : { href: '/verify-email', label: 'أكمل تأكيد البريد' },
-    };
+    const overall = !emailVerified ? 'بانتظار تأكيد البريد الإلكتروني'
+      : feeState === 'underReview' ? 'بانتظار مراجعة رسم البطاقة'
+        : feeState === 'rejected' ? 'تم رفض إشعار رسم البطاقة' : 'يمكنك طلب استخراج البطاقة';
+    const nextAction = !emailVerified ? { href: '/verify-email', label: 'أكمل تأكيد البريد' }
+      : feeState === 'underReview' ? null : { href: '/dashboard/payment?purpose=CARD', label: 'طلب استخراج البطاقة' };
+    return { steps, percent: emailVerified ? 25 : 0, overall, nextAction };
   }
 
   const paymentState: ProgressStepState = !tierActive

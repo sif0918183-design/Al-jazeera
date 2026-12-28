@@ -220,8 +220,13 @@ export async function issueCardForMember(
   if (!member) throw new Error('MEMBER_NOT_FOUND');
 
   const plan = await prisma.membershipPlan.findUnique({ where: { tier: member.tier } });
-  if (!plan?.includesCard) throw new Error('TIER_WITHOUT_CARD');
-  if (member.tier === 'SUPPORTER') throw new Error('TIER_WITHOUT_CARD');
+  const approvedCardPayment = member.tier === 'SUPPORTER'
+    ? await prisma.payment.findFirst({
+        where: { memberId, purpose: 'CARD', status: 'APPROVED', expectedAmount: 50_000 },
+        select: { id: true },
+      })
+    : null;
+  if (!plan?.includesCard && !approvedCardPayment) throw new Error('CARD_PAYMENT_REQUIRED');
   if (member.verification?.status !== 'APPROVED') throw new Error('IDENTITY_NOT_APPROVED');
   if (member.tierExpiresAt && member.tierExpiresAt.getTime() < Date.now()) throw new Error('TIER_EXPIRED');
 

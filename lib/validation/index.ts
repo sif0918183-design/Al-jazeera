@@ -75,8 +75,7 @@ export const resetPasswordSchema = z
     path: ['confirmPassword'],
   });
 
-export const paymentRequestSchema = z.object({
-  tier: z.enum(['ORGANIZED', 'ACTIVE', 'INSTITUTIONAL_SPONSOR']),
+const paymentDetailsSchema = z.object({
   transferAmount: z.coerce
     .number({ message: 'المبلغ مطلوب' })
     .int('المبلغ يجب أن يكون رقماً صحيحاً')
@@ -89,6 +88,12 @@ export const paymentRequestSchema = z.object({
   referenceNo: z.string().trim().max(40).optional().or(z.literal('')),
   memberNote: z.string().trim().max(500).optional().or(z.literal('')),
 });
+
+export const paymentRequestSchema = paymentDetailsSchema.extend({
+  tier: z.enum(['ACTIVE', 'INSTITUTIONAL_SPONSOR']),
+});
+
+export const cardPaymentRequestSchema = paymentDetailsSchema;
 
 export const identitySchema = z.object({
   idType: z.enum(['NATIONAL_ID', 'PASSPORT', 'DRIVING_LICENSE', 'OTHER']),

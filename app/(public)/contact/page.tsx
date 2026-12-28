@@ -3,13 +3,20 @@ import { Mail, MapPin, MessageSquare } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Panel } from '@/components/ui/Surface';
 import { ContactForm } from '@/components/forms/ContactForm';
+import { prisma } from '@/lib/db';
+import { env } from '@/lib/env';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'اتصل بنا',
   description: 'تواصل مع حركة تحرير الجزيرة – السودان.',
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const setting = await prisma.siteSetting.findUnique({ where: { key: 'contact.email' } }).catch(() => null);
+  const contactEmail = setting?.value?.trim().toLowerCase() || env.contactEmail;
+
   return (
     <>
       <PageHeader eyebrow="تواصل" title="اتصل بنا" description="للاستفسارات العامة أو الإعلامية أو المتعلقة بالعضوية." />
@@ -19,8 +26,8 @@ export default function ContactPage() {
             <Mail className="mt-0.5 h-5 w-5 text-primary-600" aria-hidden />
             <div>
               <p className="font-heading font-bold text-ink">البريد الإلكتروني</p>
-              <a href="mailto:info@tahriraljazira.sd" dir="ltr" className="mt-1 block text-sm text-primary-600 hover:underline">
-                info@tahriraljazira.sd
+              <a href={`mailto:${contactEmail}`} dir="ltr" className="mt-1 block text-sm text-primary-600 hover:underline">
+                {contactEmail}
               </a>
             </div>
           </Panel>

@@ -22,6 +22,8 @@ export default async function CardPage() {
 
   const { member, plan } = data;
   const card = member.card;
+  const approvedCardPayment = data.cardPayment?.status === 'APPROVED';
+  const pendingCardPayment = data.cardPayment?.status === 'UNDER_REVIEW';
   const verifyUrl = card ? `${env.appUrl}/verify/${card.verifyCode}` : null;
 
   return (
@@ -36,7 +38,11 @@ export default async function CardPage() {
       {!card ? (
         <Alert tone="info" title="لم تُصدر البطاقة بعد">
           {member.tier === 'SUPPORTER' || !plan?.includesCard
-            ? 'البطاقة متاحة للفئات المدفوعة. يمكنك ترقية عضويتك من صفحة الدفع.'
+            ? pendingCardPayment
+              ? 'طلب رسم البطاقة قيد المراجعة. ستصدر البطاقة بعد اعتماد الدفع واكتمال التحقق من الهوية.'
+              : approvedCardPayment
+                ? 'تم اعتماد رسم البطاقة. أكمل التحقق من الهوية أو تواصل مع الإدارة لإصدار البطاقة.'
+                : 'يمكنك طلب البطاقة بصورة مستقلة عن اشتراك العضوية مقابل 50,000 جنيه سوداني.'
             : member.verification?.status === 'APPROVED'
               ? 'سيتم إصدار البطاقة تلقائياً. حدّث الصفحة بعد قليل.'
               : 'أكمل التحقق من الهوية ليتم إصدار البطاقة.'}
@@ -113,9 +119,9 @@ export default async function CardPage() {
         </>
       )}
 
-      {member.tier === 'SUPPORTER' ? (
-        <ButtonLink href="/dashboard/payment" size="sm" variant="outline">
-          ترقية العضوية للحصول على البطاقة
+      {member.tier === 'SUPPORTER' && !approvedCardPayment && !pendingCardPayment ? (
+        <ButtonLink href="/dashboard/payment?purpose=CARD" size="sm" variant="outline">
+          طلب استخراج البطاقة
         </ButtonLink>
       ) : null}
     </div>

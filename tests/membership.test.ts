@@ -6,7 +6,7 @@ const past = new Date(Date.now() - 86_400_000);
 
 const paidBase = {
   accountStatus: 'ACTIVE',
-  tier: 'ORGANIZED',
+  tier: 'ACTIVE',
   tierExpiresAt: future,
   planIncludesCard: true,
 };
@@ -43,8 +43,31 @@ describe('membership progress', () => {
       tierExpiresAt: null,
       planIncludesCard: false,
     });
-    expect(progress.percent).toBe(100);
-    expect(progress.steps.filter((step) => step.state === 'notRequired')).toHaveLength(3);
+    expect(progress.percent).toBe(25);
+    expect(progress.overall).toBe('يمكنك طلب استخراج البطاقة');
+    expect(progress.nextAction?.href).toBe('/dashboard/payment?purpose=CARD');
+    expect(progress.steps.filter((step) => step.state === 'notRequired')).toHaveLength(2);
+  });
+
+  it('tracks the separate card fee for a general member', () => {
+    const pending = getMembershipProgress({
+      accountStatus: 'ACTIVE',
+      tier: 'SUPPORTER',
+      tierExpiresAt: null,
+      planIncludesCard: false,
+      cardPayment: { status: 'UNDER_REVIEW' },
+    });
+    expect(pending.overall).toBe('بانتظار مراجعة رسم البطاقة');
+
+    const approved = getMembershipProgress({
+      accountStatus: 'ACTIVE',
+      tier: 'SUPPORTER',
+      tierExpiresAt: null,
+      planIncludesCard: false,
+      cardPayment: { status: 'APPROVED' },
+    });
+    expect(approved.overall).toBe('أكمل بيانات البطاقة الإلكترونية');
+    expect(approved.nextAction?.href).toBe('/dashboard/identity');
   });
 
   it('reports under review and rejected states for a lapsed tier', () => {

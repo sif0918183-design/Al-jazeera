@@ -21,11 +21,19 @@ export async function issueEmailToken(
 
 export async function consumeEmailToken(raw: string, type: EmailTokenType): Promise<string | null> {
   if (!raw || raw.length < 20) return null;
-  const token = await prisma.emailToken.findUnique({
-    where: { tokenHash: sha256(Buffer.from(raw)) },
-  });
-  if (!token || token.type !== type || token.usedAt || token.expiresAt.getTime() < Date.now()) return null;
+  const tokenHash = sha256(Buffer.from(raw));
+  const now = new Date();
 
-  await prisma.emailToken.update({ where: { id: token.id }, data: { usedAt: new Date() } });
-  return token.memberId;
+  return prisma.$transaction(async (tx) => {
+    const token = await tx.emailToken.findUnique({ where: { tokenHash } });
+    if (!token || token.type !== type || token.usedAt || token.expiresAt <= now) return null;
+
+    // Conditional claim makes a token single-use even when two requests race.
+    const claimed = await tx.emailToken.updateMany({
+      where: { id: token.id, type, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) return null;
+    return token.memberId;
+  });
 }

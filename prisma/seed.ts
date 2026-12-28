@@ -1,5 +1,5 @@
 /**
- * Seeds plans, settings and two accounts. No political content is seeded:
+ * Seeds plans and settings. Accounts are provisioned only with explicit environment flags. No political content is seeded:
  * statements and news must be published by the movement itself.
  */
 import { PrismaClient, type Role, type Tier } from '@prisma/client';
@@ -14,7 +14,7 @@ const skipped: string[] = [];
 
 /**
  * A database that is behind on migrations must not stop the critical seed
- * (plans, settings, admin account) — but it must be reported loudly.
+ * (plans and settings) — but it must be reported loudly.
  */
 async function optionalStep(label: string, run: () => Promise<void>): Promise<void> {
   try {
@@ -37,39 +37,31 @@ const plans: {
 }[] = [
   {
     tier: 'SUPPORTER',
-    nameAr: 'عضو داعم',
+    nameAr: 'عضو عام',
     priceSdg: 0,
     durationDays: null,
     includesCard: false,
-    benefits: ['حساب عضو كامل', 'استطلاعات الرأي', 'التطوع في اللجان', 'النشرة البريدية'],
+    benefits: ['حساب عضو', 'استطلاعات الرأي', 'التطوع في اللجان', 'النشرة البريدية'],
     sortOrder: 1,
   },
-  {
-    tier: 'ORGANIZED',
-    nameAr: 'عضو منظم',
-    priceSdg: 5000,
-    durationDays: 30,
-    includesCard: true,
-    benefits: ['بطاقة عضوية إلكترونية', 'دعوات الفعاليات', 'قنوات تواصل خاصة'],
-    sortOrder: 2,
-  },
+
   {
     tier: 'ACTIVE',
     nameAr: 'عضو فعال',
-    priceSdg: 10000,
+    priceSdg: 20000,
     durationDays: 30,
     includesCard: true,
-    benefits: ['مزايا العضو المنظم', 'أولوية التدريب', 'أولوية المشاركة في الأنشطة'],
-    sortOrder: 3,
+    benefits: ['دعوات الفعاليات', 'قنوات تواصل خاصة', 'أولوية التدريب', 'أولوية المشاركة في الأنشطة'],
+    sortOrder: 2,
   },
   {
     tier: 'INSTITUTIONAL_SPONSOR',
     nameAr: 'راعي مؤسسي',
-    priceSdg: 50000,
+    priceSdg: 100000,
     durationDays: 30,
     includesCard: true,
     benefits: ['دعم مشاريع الحركة', 'تقارير الأثر', 'دعوات مختارة'],
-    sortOrder: 4,
+    sortOrder: 3,
   },
 ];
 
@@ -79,7 +71,7 @@ const settings: Record<string, string> = {
   'bank.beneficiary': 'حركة تحرير الجزيرة – السودان',
   'bank.currency': 'SDG',
   'bank.method': 'تحويل يدوي',
-  'contact.email': 'info@tahriraljazira.sd',
+  'contact.email': 'altahreer.sd@gmail.com',
   'site.tagline': 'الجزيرة… أرض وكرامة',
   'site.slogan': 'الحقوق لا تُمنح… تُنتزع',
   'card.showPhoto': 'false',
@@ -94,7 +86,6 @@ async function upsertMember(input: {
   tier: Tier;
   membershipNo: string;
   phone: string;
-  resetPassword?: boolean;
 }) {
   const passwordHash = await hash(input.password, ARGON_OPTIONS);
   return prisma.member.upsert({
@@ -125,7 +116,6 @@ async function upsertMember(input: {
       tier: input.tier,
       // Re-seeding must not silently overwrite a password that the owner has
       // already changed; rotating it is an explicit opt-in.
-      ...(input.resetPassword ? { passwordHash } : {}),
     },
   });
 }
@@ -164,89 +154,102 @@ async function main() {
     });
   });
 
-  const adminEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@tahriraljazira.sd';
-  const adminPassword = process.env.SEED_SUPER_ADMIN_PASSWORD ?? 'ChangeMe#2026';
-  await upsertMember({
-    email: adminEmail,
-    password: adminPassword,
-    fullName: 'مسؤول النظام',
-    role: 'SUPER_ADMIN',
-    tier: 'SUPPORTER',
-    membershipNo: 'TJ-2026-000001',
-    phone: '+249900000001',
-    resetPassword: process.env.SEED_SUPER_ADMIN_RESET_PASSWORD === 'true',
-  });
-
-  const demo = await upsertMember({
-    email: 'demo@example.com',
-    password: 'Demo#Member2026',
-    fullName: 'عضو تجريبي',
-    role: 'MEMBER',
-    tier: 'ORGANIZED',
-    membershipNo: 'TJ-2026-000002',
-    phone: '+249900000002',
-  });
-
-  await prisma.payment.upsert({
-    where: { receiptHash: 'seed-demo-receipt' },
-    create: {
-      memberId: demo.id,
-      tier: 'ORGANIZED',
-      expectedAmount: 5000,
-      transferAmount: 5000,
-      currency: 'SDG',
-      transferDate: new Date(Date.now() - 5 * 86_400_000),
-      referenceNo: 'SEED-0001',
-      receiptKey: 'seed/demo-receipt.png',
-      receiptHash: 'seed-demo-receipt',
-      bankSnapshot: { name: 'بنك فيصل الإسلامي', accountNumber: '3214582', beneficiary: 'حركة تحرير الجزيرة' },
-      status: 'APPROVED',
-      reviewedAt: new Date(),
-      memberNote: 'طلب تجريبي',
-    },
-    update: { status: 'APPROVED' },
-  });
-
-  await prisma.identityVerification.upsert({
-    where: { memberId: demo.id },
-    create: {
-      memberId: demo.id,
-      idType: 'NATIONAL_ID',
-      fullNameOnId: 'عضو تجريبي',
-      status: 'APPROVED',
-      consentAt: new Date(),
-      reviewedAt: new Date(),
-    },
-    update: { status: 'APPROVED' },
-  });
-
-  await prisma.membershipCard.upsert({
-    where: { memberId: demo.id },
-    create: {
-      memberId: demo.id,
-      cardNumber: 'TJ-CARD-000002',
-      verifyCode: randomBytes(24).toString('base64url'),
-      status: 'ACTIVE',
-      issuedAt: new Date(),
-      expiresAt: new Date(Date.now() + 30 * 86_400_000),
-    },
-    update: { status: 'ACTIVE' },
-  });
-
-  const existingNotifications = await prisma.notification.count({ where: { memberId: demo.id } });
-  if (existingNotifications === 0) {
-    await prisma.notification.createMany({
-      data: [
-        { memberId: demo.id, title: 'تم اعتماد دفعتك', body: 'تم اعتماد دفعة فئة العضو المنظم وتحديث عضويتك.' },
-        { memberId: demo.id, title: 'تم إصدار بطاقتك', body: 'بطاقتك الإلكترونية جاهزة للتحميل من لوحة العضو.' },
-      ],
+  const adminEmail = process.env.SEED_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.SEED_SUPER_ADMIN_PASSWORD;
+  if (adminEmail && adminPassword) {
+    const existingAdmin = await prisma.member.findFirst({
+      where: { role: 'SUPER_ADMIN' },
+      select: { id: true },
     });
+    if (!existingAdmin) {
+      const emailOwner = await prisma.member.findUnique({ where: { email: adminEmail }, select: { id: true } });
+      if (emailOwner) throw new Error('Configured administrator email already belongs to a member.');
+      await upsertMember({
+        email: adminEmail,
+        password: adminPassword,
+        fullName: 'مسؤول النظام',
+        role: 'SUPER_ADMIN',
+        tier: 'SUPPORTER',
+        membershipNo: 'TJ-2026-000001',
+        phone: '+249900000001',
+      });
+    }
+  } else {
+    console.info('Administrator provisioning skipped: explicit seed credentials are required.');
+  }
+
+  if (process.env.SEED_DEMO_DATA === 'true' && process.env.NODE_ENV !== 'production') {
+    const demo = await upsertMember({
+      email: 'demo@example.com',
+      password: 'Demo#Member2026',
+      fullName: 'عضو تجريبي',
+      role: 'MEMBER',
+      tier: 'ACTIVE',
+      membershipNo: 'TJ-2026-000002',
+      phone: '+249900000002',
+    });
+  
+    await prisma.payment.upsert({
+      where: { receiptHash: 'seed-demo-receipt' },
+      create: {
+        memberId: demo.id,
+        tier: 'ACTIVE',
+        purpose: 'MEMBERSHIP',
+        expectedAmount: 20000,
+        transferAmount: 20000,
+        currency: 'SDG',
+        transferDate: new Date(Date.now() - 5 * 86_400_000),
+        referenceNo: 'SEED-0001',
+        receiptKey: 'seed/demo-receipt.png',
+        receiptHash: 'seed-demo-receipt',
+        bankSnapshot: { name: 'بنك فيصل الإسلامي', accountNumber: '3214582', beneficiary: 'حركة تحرير الجزيرة' },
+        status: 'APPROVED',
+        reviewedAt: new Date(),
+        memberNote: 'طلب تجريبي',
+      },
+      update: { status: 'APPROVED' },
+    });
+  
+    await prisma.identityVerification.upsert({
+      where: { memberId: demo.id },
+      create: {
+        memberId: demo.id,
+        idType: 'NATIONAL_ID',
+        fullNameOnId: 'عضو تجريبي',
+        status: 'APPROVED',
+        consentAt: new Date(),
+        reviewedAt: new Date(),
+      },
+      update: { status: 'APPROVED' },
+    });
+  
+    await prisma.membershipCard.upsert({
+      where: { memberId: demo.id },
+      create: {
+        memberId: demo.id,
+        cardNumber: 'TJ-CARD-000002',
+        verifyCode: randomBytes(24).toString('base64url'),
+        status: 'ACTIVE',
+        issuedAt: new Date(),
+        expiresAt: new Date(Date.now() + 30 * 86_400_000),
+      },
+      update: { status: 'ACTIVE' },
+    });
+  
+    const existingNotifications = await prisma.notification.count({ where: { memberId: demo.id } });
+    if (existingNotifications === 0) {
+      await prisma.notification.createMany({
+        data: [
+          { memberId: demo.id, title: 'تم اعتماد دفعتك', body: 'تم اعتماد دفعة فئة العضو المنظم وتحديث عضويتك.' },
+          { memberId: demo.id, title: 'تم إصدار بطاقتك', body: 'بطاقتك الإلكترونية جاهزة للتحميل من لوحة العضو.' },
+        ],
+      });
+    }
+  
   }
 
   await syncMembershipCounter(prisma);
 
-  console.log(`Seeded. Admin: ${adminEmail} / ${adminPassword} — change the password immediately.`);
-  console.log('Demo member: demo@example.com / Demo#Member2026');
 
   if (skipped.length > 0) {
     console.warn('\n⚠️  قاعدة البيانات ناقصة الترحيلات، تخطّى الـ seed الخطوات التالية:');

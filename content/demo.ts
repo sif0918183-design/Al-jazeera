@@ -109,7 +109,7 @@ export const demoEvents: DemoEvent[] = [
 export const demoPlans = [
   {
     tier: 'SUPPORTER' as const,
-    nameAr: 'عضو داعم',
+    nameAr: 'عضو عام',
     priceSdg: 0,
     durationDays: null as number | null,
     includesCard: false,
@@ -117,30 +117,21 @@ export const demoPlans = [
     active: true,
     sortOrder: 1,
   },
-  {
-    tier: 'ORGANIZED' as const,
-    nameAr: 'عضو منظم',
-    priceSdg: 5000,
-    durationDays: 30,
-    includesCard: true,
-    benefits: ['بطاقة عضوية إلكترونية', 'دعوات الفعاليات', 'قنوات تواصل خاصة'],
-    active: true,
-    sortOrder: 2,
-  },
+
   {
     tier: 'ACTIVE' as const,
     nameAr: 'عضو فعال',
-    priceSdg: 10000,
+    priceSdg: 20000,
     durationDays: 30,
     includesCard: true,
-    benefits: ['مزايا العضو المنظم', 'أولوية التدريب', 'أولوية المشاركة في الأنشطة'],
+    benefits: ['دعوات الفعاليات', 'قنوات تواصل خاصة', 'أولوية التدريب', 'أولوية المشاركة في الأنشطة'],
     active: true,
     sortOrder: 3,
   },
   {
     tier: 'INSTITUTIONAL_SPONSOR' as const,
     nameAr: 'راعٍ مؤسسي',
-    priceSdg: 50000,
+    priceSdg: 100000,
     durationDays: 30,
     includesCard: true,
     benefits: ['دعم مشاريع الحركة', 'تقارير الأثر', 'دعوات مختارة'],

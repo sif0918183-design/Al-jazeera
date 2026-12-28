@@ -49,7 +49,16 @@ async function redisLimit(key: string, limit: number, windowSeconds: number): Pr
 }
 
 export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
-  return (await redisLimit(key, limit, windowSeconds)) ?? memoryLimit(key, limit, windowSeconds);
+  const remote = await redisLimit(key, limit, windowSeconds);
+  if (remote) return remote;
+
+  // Per-instance memory is not a security boundary on serverless production.
+  // Fail closed until the shared Redis limiter is configured and reachable.
+  if (process.env.NODE_ENV === 'production') {
+    return { ok: false, remaining: 0, resetAt: Date.now() + windowSeconds * 1000 };
+  }
+
+  return memoryLimit(key, limit, windowSeconds);
 }
 
 export async function enforceRateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
