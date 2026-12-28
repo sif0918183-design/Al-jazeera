@@ -21,3 +21,11 @@ export function isRetryOfPendingRegistration(
     existing.phone === input.phone
   );
 }
+
+/** Authentication requires both the active state and a recorded email proof. */
+export function isEmailVerifiedAccount(
+  accountStatus: string,
+  emailVerified: Date | null,
+): boolean {
+  return accountStatus === 'ACTIVE' && emailVerified instanceof Date;
+}
