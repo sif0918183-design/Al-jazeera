@@ -20,7 +20,7 @@ import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema 
 import { ui } from '@/lib/i18n/ar';
 import { decryptString, encryptString } from '@/lib/crypto';
 import { safeRedirectPath } from '@/lib/safe-redirect';
-import { isRetryOfPendingRegistration } from '@/server/services/registration';
+import { isEmailVerifiedAccount, isRetryOfPendingRegistration } from '@/server/services/registration';
 import type { ActionState } from './types';
 
 const ARGON_OPTIONS = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
@@ -179,8 +179,12 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email.trim().toLowerCase() } });
   if (member) {
     if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
-    if (member.accountStatus === 'PENDING_EMAIL_VERIFICATION') return { ok: false, message: ui.errors.emailNotVerified };
-    if (member.accountStatus !== 'ACTIVE') return { ok: false, message: ui.errors.accountSuspended };
+    if (!isEmailVerifiedAccount(member.accountStatus, member.emailVerified)) {
+      if (member.accountStatus === 'PENDING_EMAIL_VERIFICATION' || !member.emailVerified) {
+        return { ok: false, message: ui.errors.emailNotVerified };
+      }
+      return { ok: false, message: ui.errors.accountSuspended };
+    }
     if (member.role !== 'MEMBER' && member.twoFactorEnabled && !parsed.data.token) {
       return { ok: false, message: ui.errors.twoFactorRequired, errors: { token: ['رمز التحقق مطلوب'] } };
     }
