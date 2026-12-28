@@ -3,6 +3,7 @@ import type { Role } from '@prisma/client';
 import { auth } from './auth';
 import { prisma } from './db';
 import { can, isAdminRole, type Permission } from './rbac';
+import { isEmailVerifiedAccount } from '@/server/services/registration';
 
 export type SessionUser = {
   id: string;
@@ -29,12 +30,13 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       role: true,
       tier: true,
       accountStatus: true,
+      emailVerified: true,
       twoFactorEnabled: true,
       updatedAt: true,
     },
   }).catch(() => null);
 
-  if (!member || member.accountStatus !== 'ACTIVE') return null;
+  if (!member || !isEmailVerifiedAccount(member.accountStatus, member.emailVerified)) return null;
   if (member.updatedAt.getTime() !== sessionUpdatedAt) return null;
 
   return {
