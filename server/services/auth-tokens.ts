@@ -64,7 +64,7 @@ export async function verifyEmailCode(email: string, code: string): Promise<stri
     if (claimed.count !== 1) return null;
 
     const activated = await tx.member.updateMany({
-      where: { id: member.id, accountStatus: 'PENDING_EMAIL_VERIFICATION', emailVerified: null },
+      where: { id: member.id, accountStatus: { in: ['PENDING_EMAIL_VERIFICATION', 'ACTIVE'] }, emailVerified: null },
       data: { emailVerified: now, accountStatus: 'ACTIVE' },
     });
     if (activated.count !== 1) return null;
