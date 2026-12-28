@@ -1,1 +1,80 @@
-import { NextResponse } from 'next/server';\nimport { prisma } from '@/lib/db';\nimport { requireAdminAccess } from '@/lib/session';\n\nexport const dynamic = 'force-dynamic';\nexport const runtime = 'nodejs';\n\ntype DbRoleDiagnostic = {\n  connectionRole: string;\n  sessionRole: string;\n  isSuperuser: boolean;\n  bypassesRls: boolean;\n  rowSecuritySetting: string;\n  publicTables: Array<{\n    table: string;\n    owner: string;\n    rlsEnabled: boolean;\n    forceRls: boolean;\n    connectionRoleOwnsTable: boolean;\n  }>;\n};\n\n/**\n * Read-only diagnostic for the effective Prisma connection role.\n * Restricted to SUPER_ADMIN through the existing settings permission and 2FA gate.\n * Never returns connection strings, credentials, or application records.\n */\nexport async function GET() {\n  await requireAdminAccess('settings:manage');\n\n  try {\n    const [diagnostic] = await prisma.$queryRaw<DbRoleDiagnostic[]>`\n      SELECT\n        current_user::text AS "connectionRole",\n        session_user::text AS "sessionRole",\n        role_info.rolsuper AS "isSuperuser",\n        role_info.rolbypassrls AS "bypassesRls",\n        current_setting('row_security') AS "rowSecuritySetting",\n        COALESCE(\n          (\n            SELECT json_agg(\n              json_build_object(\n                'table', c.relname,\n                'owner', pg_get_userbyid(c.relowner),\n                'rlsEnabled', c.relrowsecurity,\n                'forceRls', c.relforcerowsecurity,\n                'connectionRoleOwnsTable',\n                  c.relowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)\n              )\n              ORDER BY c.relname\n            )\n            FROM pg_class c\n            JOIN pg_namespace n ON n.oid = c.relnamespace\n            WHERE n.nspname = 'public'\n              AND c.relkind IN ('r', 'p')\n          ),\n          '[]'::json\n        ) AS "publicTables"\n      FROM pg_roles role_info\n      WHERE role_info.rolname = current_user\n    `;\n\n    if (!diagnostic) {\n      return NextResponse.json(\n        { error: 'Unable to identify the database connection role.' },\n        { status: 503, headers: { 'Cache-Control': 'no-store' } },\n      );\n    }\n\n    return NextResponse.json(\n      { status: 'ok', diagnostic },\n      { headers: { 'Cache-Control': 'no-store, max-age=0' } },\n    );\n  } catch {\n    return NextResponse.json(\n      { error: 'Database role diagnostic is unavailable.' },\n      { status: 503, headers: { 'Cache-Control': 'no-store' } },\n    );\n  }\n}\n
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/db';
+import { requireAdminAccess } from '@/lib/session';
+
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+type DbRoleDiagnostic = {
+  connectionRole: string;
+  sessionRole: string;
+  isSuperuser: boolean;
+  bypassesRls: boolean;
+  rowSecuritySetting: string;
+  publicTables: Array<{
+    table: string;
+    owner: string;
+    rlsEnabled: boolean;
+    forceRls: boolean;
+    connectionRoleOwnsTable: boolean;
+  }>;
+};
+
+/**
+ * Read-only diagnostic for the effective Prisma connection role.
+ * Restricted to SUPER_ADMIN through the existing settings permission and 2FA gate.
+ * Never returns connection strings, credentials, or application records.
+ */
+export async function GET() {
+  await requireAdminAccess('settings:manage');
+
+  try {
+    const [diagnostic] = await prisma.$queryRaw<DbRoleDiagnostic[]>`
+      SELECT
+        current_user::text AS "connectionRole",
+        session_user::text AS "sessionRole",
+        role_info.rolsuper AS "isSuperuser",
+        role_info.rolbypassrls AS "bypassesRls",
+        current_setting('row_security') AS "rowSecuritySetting",
+        COALESCE(
+          (
+            SELECT json_agg(
+              json_build_object(
+                'table', c.relname,
+                'owner', pg_get_userbyid(c.relowner),
+                'rlsEnabled', c.relrowsecurity,
+                'forceRls', c.relforcerowsecurity,
+                'connectionRoleOwnsTable',
+                  c.relowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)
+              )
+              ORDER BY c.relname
+            )
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public'
+              AND c.relkind IN ('r', 'p')
+          ),
+          '[]'::json
+        ) AS "publicTables"
+      FROM pg_roles role_info
+      WHERE role_info.rolname = current_user
+    `;
+
+    if (!diagnostic) {
+      return NextResponse.json(
+        { error: 'Unable to identify the database connection role.' },
+        { status: 503, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+
+    return NextResponse.json(
+      { status: 'ok', diagnostic },
+      { headers: { 'Cache-Control': 'no-store, max-age=0' } },
+    );
+  } catch {
+    return NextResponse.json(
+      { error: 'Database role diagnostic is unavailable.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+}
