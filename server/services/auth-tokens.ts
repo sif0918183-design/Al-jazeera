@@ -1,7 +1,8 @@
 import type { EmailTokenType } from '@prisma/client';
 import { randomInt } from 'node:crypto';
 import { prisma } from '@/lib/db';
-import { randomToken, sha256 } from '@/lib/crypto';
+import { hmac, randomToken, sha256 } from '@/lib/crypto';
+import { env } from '@/lib/env';
 
 export async function issueEmailToken(
   memberId: string,
@@ -26,7 +27,7 @@ export async function issueEmailToken(
  */
 export async function issueEmailVerificationCode(memberId: string): Promise<string> {
   const code = String(randomInt(100000, 1000000));
-  const tokenHash = sha256(Buffer.from(memberId + ':' + code));
+  const tokenHash = hmac(memberId + ':' + code, env.authSecret);
   const now = new Date();
 
   await prisma.$transaction([
@@ -51,7 +52,7 @@ export async function verifyEmailCode(email: string, code: string): Promise<stri
   const member = await prisma.member.findUnique({ where: { email }, select: { id: true } });
   if (!member) return null;
 
-  const tokenHash = sha256(Buffer.from(member.id + ':' + code));
+  const tokenHash = hmac(member.id + ':' + code, env.authSecret);
   const now = new Date();
   return prisma.$transaction(async (tx) => {
     const token = await tx.emailToken.findUnique({ where: { tokenHash } });
