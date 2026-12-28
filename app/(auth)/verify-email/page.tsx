@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { consumeEmailToken } from '@/server/services/auth-tokens';
-import { prisma } from '@/lib/db';
+import { verifyEmailToken } from '@/server/services/auth-tokens';
 import { flags } from '@/lib/env';
 import { Alert } from '@/components/ui/Alert';
 import { ButtonLink } from '@/components/ui/Button';
@@ -29,24 +28,8 @@ export default async function VerifyEmailPage({
   }
 
   if (token) {
-    const memberId = await consumeEmailToken(token, 'EMAIL_VERIFY');
+    const memberId = await verifyEmailToken(token);
     if (memberId) {
-      const member = await prisma.member.findUnique({ where: { id: memberId } });
-      if (member && member.accountStatus === 'PENDING_EMAIL_VERIFICATION') {
-        await prisma.$transaction([
-          prisma.member.update({
-            where: { id: memberId },
-            data: { emailVerified: new Date(), accountStatus: 'ACTIVE' },
-          }),
-          prisma.notification.create({
-            data: {
-              memberId,
-              title: 'تم تفعيل عضويتك',
-              body: 'تم تأكيد بريدك الإلكتروني وتفعيل العضوية الأساسية. يمكنك الآن ترقية عضويتك.',
-            },
-          }),
-        ]);
-      }
       return (
         <div>
           <h1 className="text-2xl">تم تأكيد بريدك</h1>
