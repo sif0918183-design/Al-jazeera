@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRetryOfPendingRegistration } from '@/server/services/registration';
+import { isEmailVerifiedAccount, isRetryOfPendingRegistration } from '@/server/services/registration';
 
 const input = { email: 'member@example.com', phone: '+249912345678' };
 
@@ -32,5 +32,20 @@ describe('isRetryOfPendingRegistration', () => {
         input,
       ),
     ).toBe(false);
+  });
+});
+
+describe('isEmailVerifiedAccount', () => {
+  it('rejects a pending account even when a timestamp is present', () => {
+    expect(isEmailVerifiedAccount('PENDING_EMAIL_VERIFICATION', new Date())).toBe(false);
+  });
+
+  it('rejects an active account with no verified-email timestamp', () => {
+    expect(isEmailVerifiedAccount('ACTIVE', null)).toBe(false);
+  });
+
+  it('accepts only active accounts with a verified-email timestamp', () => {
+    expect(isEmailVerifiedAccount('ACTIVE', new Date())).toBe(true);
+    expect(isEmailVerifiedAccount('SUSPENDED', new Date())).toBe(false);
   });
 });
