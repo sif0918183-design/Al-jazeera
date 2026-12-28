@@ -1,4 +1,5 @@
 import type { EmailTokenType } from '@prisma/client';
+import { randomInt } from 'node:crypto';
 import { prisma } from '@/lib/db';
 import { randomToken, sha256 } from '@/lib/crypto';
 
@@ -17,6 +18,66 @@ export async function issueEmailToken(
     },
   });
   return raw;
+}
+
+/**
+ * Issue a short-lived, six-digit email verification code. Only a hash bound
+ * to this member is stored; previous unused verification codes are invalidated.
+ */
+export async function issueEmailVerificationCode(memberId: string): Promise<string> {
+  const code = String(randomInt(100000, 1000000));
+  const tokenHash = sha256(Buffer.from(memberId + ':' + code));
+  const now = new Date();
+
+  await prisma.$transaction([
+    prisma.emailToken.updateMany({
+      where: { memberId, type: 'EMAIL_VERIFY', usedAt: null },
+      data: { usedAt: now },
+    }),
+    prisma.emailToken.create({
+      data: {
+        memberId,
+        type: 'EMAIL_VERIFY',
+        tokenHash,
+        expiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+      },
+    }),
+  ]);
+  return code;
+}
+
+export async function verifyEmailCode(email: string, code: string): Promise<string | null> {
+  if (!/^\d{6}$/.test(code)) return null;
+  const member = await prisma.member.findUnique({ where: { email }, select: { id: true } });
+  if (!member) return null;
+
+  const tokenHash = sha256(Buffer.from(member.id + ':' + code));
+  const now = new Date();
+  return prisma.$transaction(async (tx) => {
+    const token = await tx.emailToken.findUnique({ where: { tokenHash } });
+    if (!token || token.memberId !== member.id || token.type !== 'EMAIL_VERIFY' || token.usedAt || token.expiresAt <= now) return null;
+
+    const claimed = await tx.emailToken.updateMany({
+      where: { id: token.id, type: 'EMAIL_VERIFY', usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claimed.count !== 1) return null;
+
+    const activated = await tx.member.updateMany({
+      where: { id: member.id, accountStatus: 'PENDING_EMAIL_VERIFICATION', emailVerified: null },
+      data: { emailVerified: now, accountStatus: 'ACTIVE' },
+    });
+    if (activated.count !== 1) return null;
+
+    await tx.notification.create({
+      data: {
+        memberId: member.id,
+        title: 'تم تفعيل عضويتك',
+        body: 'تم تأكيد بريدك الإلكتروني وتفعيل العضوية الأساسية. يمكنك الآن تسجيل الدخول ومتابعة عضويتك.',
+      },
+    });
+    return member.id;
+  });
 }
 
 export async function consumeEmailToken(raw: string, type: EmailTokenType): Promise<string | null> {
