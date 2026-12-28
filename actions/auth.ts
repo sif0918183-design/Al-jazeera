@@ -361,5 +361,5 @@ export async function resendVerificationAction(_prev: ActionState, formData: For
       return { ok: false, message: 'تعذّر إرسال رمز التحقق: خدمة البريد غير مهيأة على هذا النشر. يرجى التواصل مع إدارة الموقع.' };
     }
   }
-  return { ok: true, message: 'إذا كان البريد بحاجة إلى تأكيد فسيصلك رابط جديد.' };
+  return { ok: true, message: 'إذا كان البريد بحاجة إلى تأكيد فسيصلك رمز جديد خلال دقائق.' };
 }
