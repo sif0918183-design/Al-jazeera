@@ -51,18 +51,17 @@ function layout(title: string, body: string): string {
   </div>`;
 }
 
-export async function sendVerificationEmail(to: string, name: string, token: string): Promise<boolean> {
-  const link = `${env.appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+export async function sendVerificationEmail(to: string, name: string, code: string): Promise<boolean> {
   return send({
     to,
-    subject: 'تأكيد بريدك الإلكتروني — حركة تحرير الجزيرة',
+    subject: 'رمز تأكيد بريدك الإلكتروني — حركة تحرير الجزيرة',
     html: layout(
       'تأكيد البريد الإلكتروني',
-      `<p>مرحباً ${escapeHtml(name)}،</p><p>لتأكيد بريدك الإلكتروني وتفعيل عضويتك الأساسية اضغط الرابط التالي:</p>
-       <p><a href="${link}" style="display:inline-block;background:#0F5132;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none">تأكيد البريد</a></p>
-       <p style="font-size:12px;color:#4A5750">ينتهي الرابط خلال 24 ساعة. إن لم تطلب هذا التسجيل تجاهل الرسالة.</p>`,
+      '<p>مرحباً ' + escapeHtml(name) + '،</p><p>أدخل رمز التحقق التالي في صفحة تأكيد البريد لإكمال تفعيل عضويتك:</p>' +
+      '<p dir="ltr" style="font-size:32px;font-weight:700;letter-spacing:10px;text-align:center;background:#F8F6F0;padding:18px;border-radius:12px;color:#0F5132">' + escapeHtml(code) + '</p>' +
+      '<p style="font-size:12px;color:#4A5750">صلاحية الرمز 10 دقائق، ويُستخدم مرة واحدة فقط. إذا لم تطلب هذا التسجيل فتجاهل الرسالة.</p>',
     ),
-    text: `تأكيد البريد: ${link}`,
+    text: 'رمز تأكيد البريد الإلكتروني: ' + code + '\nصلاحية الرمز 10 دقائق ويستخدم مرة واحدة.',
   });
 }
 

@@ -5,6 +5,7 @@ import { authenticator } from 'otplib';
 import { env, flags } from './env';
 import { prisma } from './db';
 import { loginSchema } from './validation';
+import { isEmailVerifiedAccount } from '@/server/services/registration';
 import { decryptString, encryptString, isEncryptedString } from './crypto';
 
 // Allow one 30s step of clock drift on both sides when checking TOTP codes.
@@ -43,7 +44,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const member = await prisma.member.findUnique({ where: { email } });
         if (!member) return null;
         if (member.lockedUntil && member.lockedUntil > new Date()) return null;
-        if (member.accountStatus !== 'ACTIVE') return null;
+        if (!isEmailVerifiedAccount(member.accountStatus, member.emailVerified)) return null;
 
         const recordFailedLogin = async () => {
           await prisma.$executeRaw`
