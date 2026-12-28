@@ -333,8 +333,9 @@ export async function verifyEmailCodeAction(_prev: ActionState, formData: FormDa
   }
 
   const meta = requestMeta(await headers());
-  const limit = await rateLimit('verify-code:' + (meta.ip ?? 'unknown') + ':' + email, 10, 600);
-  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+  const ipLimit = await rateLimit('verify-code-ip:' + (meta.ip ?? 'unknown'), 20, 600);
+  const emailLimit = await rateLimit('verify-code-email:' + email, 10, 600);
+  if (!ipLimit.ok || !emailLimit.ok) return { ok: false, message: ui.errors.rateLimited };
 
   const memberId = await verifyEmailCode(email, code);
   if (!memberId) {
