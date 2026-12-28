@@ -60,7 +60,7 @@ export async function verifyEmailToken(raw: string): Promise<string | null> {
     const activated = await tx.member.updateMany({
       where: {
         id: token.memberId,
-        accountStatus: 'PENDING_EMAIL_VERIFICATION',
+        accountStatus: { in: ['PENDING_EMAIL_VERIFICATION', 'ACTIVE'] },
         emailVerified: null,
       },
       data: { emailVerified: now, accountStatus: 'ACTIVE' },
