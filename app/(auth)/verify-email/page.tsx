@@ -80,7 +80,8 @@ export default async function VerifyEmailPage({
           الموقع لتفعيل حسابك.
         </Alert>
       )}
-      <ResendVerificationForm />
+      <VerifyEmailCodeForm />
+      <div className="mt-8 border-t border-ink-100 pt-5"><ResendVerificationForm /></div>
       <p className="mt-6 text-center text-sm text-ink-500">
         <Link href="/login" className="font-semibold text-primary-600 hover:text-primary-700">
           تسجيل الدخول
