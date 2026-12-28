@@ -61,7 +61,7 @@ export default async function VerifyEmailPage({
           رابط التأكيد غير صالح أو منتهي. اطلب رابطاً جديداً من الأسفل.
         </Alert>
         <VerifyEmailCodeForm />
-      <div className="mt-8 border-t border-ink-100 pt-5"><ResendVerificationForm /></div>
+        <div className="mt-8 border-t border-ink-100 pt-5"><ResendVerificationForm /></div>
       </div>
     );
   }
