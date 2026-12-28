@@ -335,7 +335,7 @@ export async function resendVerificationAction(_prev: ActionState, formData: For
   if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
 
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
-  if (member && member.accountStatus === 'PENDING_EMAIL_VERIFICATION') {
+  if (member && (member.accountStatus === 'PENDING_EMAIL_VERIFICATION' || (member.accountStatus === 'ACTIVE' && !member.emailVerified))) {
     const token = await issueEmailToken(member.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
     const delivered = await sendVerificationEmail(member.email, member.fullName, token);
     if (!delivered) {
