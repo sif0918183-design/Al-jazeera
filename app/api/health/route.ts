@@ -51,10 +51,19 @@ async function checkSchema(): Promise<SchemaState> {
 
 export async function GET() {
   const schema = await checkSchema();
-  const ready = schema.state === 'ready';
+  const checks = {
+    database: flags.database ? 'ready' : 'missing',
+    schema: schema.state,
+    encryption: flags.encryption ? 'ready' : 'missing',
+  };
+  const ready = checks.database === 'ready' && checks.schema === 'ready' && checks.encryption === 'ready';
 
   return NextResponse.json(
-    { status: ready ? 'ok' : 'degraded', timestamp: new Date().toISOString() },
+    {
+      status: ready ? 'ok' : 'degraded',
+      checks,
+      timestamp: new Date().toISOString(),
+    },
     { status: ready ? 200 : 503 },
   );
 }
