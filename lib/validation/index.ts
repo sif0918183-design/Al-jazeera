@@ -205,6 +205,7 @@ export const settingsSchema = z.object({
   bankName: z.string().trim().min(2).max(80),
   bankAccountNumber: z.string().trim().min(2).max(60),
   bankBeneficiary: z.string().trim().min(2).max(120),
+  supportMessage: z.string().trim().min(2).max(500),
   contactEmail: emailSchema,
   tagline: z.string().trim().min(2).max(120),
   cardShowPhoto: z.boolean().default(false),

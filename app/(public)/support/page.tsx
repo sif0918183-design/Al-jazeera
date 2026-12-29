@@ -6,6 +6,8 @@ import { Panel } from '@/components/ui/Surface';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { ButtonLink } from '@/components/ui/Button';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'ادعم الحركة',
   description: 'طرق دعم حركة التحرير وحماية السيادة – ولاية الجزيرة.',
@@ -70,7 +72,7 @@ export default async function SupportPage() {
             ))}
           </dl>
           <p className="mt-4 text-xs leading-6 text-ink-500">
-            للدعم المالي المرتبط بعضوية، ارفع إشعار التحويل من لوحة العضو ليتم اعتماده من المسؤول المالي.
+            {bank.supportMessage}
           </p>
         </Panel>
       </div>

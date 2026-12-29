@@ -8,7 +8,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/session';
 import { recordAudit, requestMeta } from '@/lib/audit';
 import { sanitizeHtml } from '@/lib/sanitize';
-import { newsSchema, planSchema, reviewSchema, settingsSchema, statementSchema } from '@/lib/validation';
+import { newsSchema, planSchema, reviewSchema, settingsSchema, statementSchema } from '@/lib/validation/index';
 import { ui } from '@/lib/i18n/ar';
 import { reviewPayment, ServiceError } from '@/server/services/payment';
 import { reviewIdentity } from '@/server/services/identity';
@@ -283,6 +283,7 @@ export async function updateSettingsAction(_prev: ActionState, formData: FormDat
     bankName: formData.get('bankName'),
     bankAccountNumber: formData.get('bankAccountNumber'),
     bankBeneficiary: formData.get('bankBeneficiary'),
+    supportMessage: formData.get('supportMessage'),
     contactEmail: formData.get('contactEmail'),
     tagline: formData.get('tagline'),
     cardShowPhoto: formData.get('cardShowPhoto') === 'on',
@@ -296,6 +297,7 @@ export async function updateSettingsAction(_prev: ActionState, formData: FormDat
     ['bank.name', parsed.data.bankName],
     ['bank.accountNumber', parsed.data.bankAccountNumber],
     ['bank.beneficiary', parsed.data.bankBeneficiary],
+    ['support.bankMessage', parsed.data.supportMessage],
     ['contact.email', parsed.data.contactEmail],
     ['site.tagline', parsed.data.tagline],
     ['card.showPhoto', String(parsed.data.cardShowPhoto)],
@@ -321,6 +323,8 @@ export async function updateSettingsAction(_prev: ActionState, formData: FormDat
     details: { keys: entries.map(([key]) => key) },
   });
   revalidatePath('/membership');
+  revalidatePath('/support');
+  revalidatePath('/dashboard/payment');
   revalidatePath('/admin/settings');
   return { ok: true, message: 'تم حفظ الإعدادات.' };
 }

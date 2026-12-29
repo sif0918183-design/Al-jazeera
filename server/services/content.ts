@@ -238,6 +238,7 @@ export type BankDetails = {
   beneficiary: string;
   currency: string;
   method: string;
+  supportMessage: string;
 };
 
 export async function getBankDetails(): Promise<BankDetails> {
@@ -253,9 +254,13 @@ export async function getBankDetails(): Promise<BankDetails> {
         beneficiary: map.get('bank.beneficiary') ?? demoBank.beneficiary,
         currency: map.get('bank.currency') ?? demoBank.currency,
         method: map.get('bank.method') ?? demoBank.method,
+        supportMessage: map.get('support.bankMessage') ?? 'للدعم المالي المرتبط بعضوية، ارفع إشعار التحويل من لوحة العضو ليتم اعتماده من المسؤول المالي.',
       };
     },
-    demoBank,
+    {
+      ...demoBank,
+      supportMessage: 'للدعم المالي المرتبط بعضوية، ارفع إشعار التحويل من لوحة العضو ليتم اعتماده من المسؤول المالي.',
+    },
   );
 }
 
