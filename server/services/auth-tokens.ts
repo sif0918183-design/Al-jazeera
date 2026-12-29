@@ -22,8 +22,8 @@ export async function issueEmailToken(
 }
 
 /**
- * Issue a short-lived, six-digit email verification code. Only a hash bound
- * to this member is stored; previous unused verification codes are invalidated.
+ * Issue a short-lived, single-use email verification link. Only its hash is stored,
+ * and all previous unused verification tokens for this member are invalidated.
  */
 export async function issueEmailVerificationToken(memberId: string): Promise<string> {
   const raw = randomToken(32);
