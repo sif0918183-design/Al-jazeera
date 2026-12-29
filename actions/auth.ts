@@ -121,7 +121,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
         if (!delivered) {
           return {
             ok: false,
-            message: 'حسابك موجود ولم يُفعّل بعد، لكن تعذّر إرسال رسالة التحقق. حاول إعادة الإرسال لاحقاً.',
+            message: 'حسابك موجود ولم يُفعّل بعد، لكن تعذّر إرسال رابط التحقق. حاول إعادة الإرسال لاحقاً.',
           };
         }
         redirect('/verify-email?sent=1&resent=1');
