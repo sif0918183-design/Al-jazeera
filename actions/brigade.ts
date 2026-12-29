@@ -144,7 +144,7 @@ export async function submitBrigadeRegistrationAction(
     if (error instanceof BrigadeLimitError) {
       return {
         ok: false,
-        message: `بلغت الحد الأقصى (${BRIGADE_MAX_SUBMISSIONS} تسجيلات) لهذا الجهاز.`,
+        message: 'بلغت الحد الأقصى المسموح لهذا الجهاز.',
       };
     }
     const code =
