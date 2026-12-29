@@ -8,9 +8,11 @@ function firstSet(...names: string[]): string {
   return '';
 }
 
+const authSecret = firstSet('AUTH_SECRET', 'NEXTAUTH_SECRET');
+
 export const env = {
   appUrl,
-  authSecret: process.env.AUTH_SECRET ?? '',
+  authSecret,
   databaseUrl: process.env.DATABASE_URL ?? '',
   fileEncryptionKey: process.env.FILE_ENCRYPTION_KEY ?? '',
   emailFrom: process.env.EMAIL_FROM ?? 'حركة تحرير الجزيرة <no-reply@tahriraljazira.sd>',

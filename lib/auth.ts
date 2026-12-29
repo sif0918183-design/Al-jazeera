@@ -14,10 +14,15 @@ import { rateLimit } from './rate-limit';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
+const authSecret = env.authSecret;
+
+if (process.env.VERCEL_ENV === 'production' && !authSecret) {
+  throw new Error('AUTH_SECRET (or NEXTAUTH_SECRET) must be configured for production deployments.');
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
-  secret: env.authSecret || (process.env.NODE_ENV === 'production' ? undefined : 'dev-insecure-secret-change-me'),
+  secret: authSecret || (process.env.NODE_ENV === 'production' ? undefined : 'dev-insecure-secret-change-me'),
   session: { strategy: 'jwt', maxAge: 60 * 60 * 8, updateAge: 60 * 30 },
   pages: { signIn: '/login', error: '/login' },
   providers: [

@@ -32,7 +32,7 @@ export default async function VerifyEmailPage({
     return (
       <div>
         <h1 className="text-2xl">تم تأكيد بريدك</h1>
-        <Alert tone="success" className="mt-4">تم التحقق من الرمز وتفعيل عضويتك الأساسية بنجاح.</Alert>
+        <Alert tone="success" className="mt-4">تم تأكيد بريدك الإلكتروني وتفعيل عضويتك الأساسية بنجاح.</Alert>
         <ButtonLink href="/login" className="mt-6 w-full">تسجيل الدخول</ButtonLink>
       </div>
     );
@@ -60,6 +60,7 @@ export default async function VerifyEmailPage({
         <Alert tone="error" className="mt-4">
           رابط التأكيد غير صالح أو منتهي. اطلب رابطاً جديداً من الأسفل.
         </Alert>
+        <p className="mt-5 text-sm text-ink-500">يمكنك أيضاً استخدام رمز رقمي من رسالة تحقق سابقة:</p>
         <VerifyEmailCodeForm />
         <div className="mt-8 border-t border-ink-100 pt-5"><ResendVerificationForm /></div>
       </div>
@@ -71,15 +72,16 @@ export default async function VerifyEmailPage({
       <h1 className="text-2xl">تأكيد البريد الإلكتروني</h1>
       <p className="mt-2 text-sm leading-7 text-ink-500">
         {sent
-          ? 'أرسلنا رمزاً مكوّناً من 6 أرقام إلى بريدك الإلكتروني. أدخله أدناه لتفعيل العضوية.'
-          : 'أدخل الرمز الذي وصلك بالبريد، أو اطلب إعادة إرساله.'}
+          ? 'أرسلنا رابط تأكيد إلى بريدك الإلكتروني. افتح الرسالة واضغط زر «تأكيد البريد الإلكتروني» لإكمال التفعيل.'
+          : 'افتح رابط التأكيد الذي وصلك بالبريد، أو اطلب إرسال رابط جديد.'}
       </p>
       {flags.email ? null : (
         <Alert tone="warning" className="mt-4">
-          خدمة البريد الإلكتروني غير مهيأة على هذا النشر، لذلك لا تُرسل رسائل التحقق. يرجى التواصل مع إدارة
+          خدمة البريد الإلكتروني غير مهيأة على هذا النشر، لذلك لا يمكن إرسال روابط التحقق. يرجى التواصل مع إدارة
           الموقع لتفعيل حسابك.
         </Alert>
       )}
+      <p className="mt-5 text-sm text-ink-500">إذا كانت لديك رسالة تحقق قديمة تحتوي على رمز رقمي، يمكنك استخدامه هنا:</p>
       <VerifyEmailCodeForm />
       <div className="mt-8 border-t border-ink-100 pt-5"><ResendVerificationForm /></div>
       <p className="mt-6 text-center text-sm text-ink-500">

@@ -22,9 +22,29 @@ export async function issueEmailToken(
 }
 
 /**
- * Issue a short-lived, six-digit email verification code. Only a hash bound
- * to this member is stored; previous unused verification codes are invalidated.
+ * Issue a short-lived, single-use email verification link. Only its hash is stored,
+ * and all previous unused verification tokens for this member are invalidated.
  */
+export async function issueEmailVerificationToken(memberId: string): Promise<string> {
+  const raw = randomToken(32);
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.emailToken.updateMany({
+      where: { memberId, type: 'EMAIL_VERIFY', usedAt: null },
+      data: { usedAt: now },
+    }),
+    prisma.emailToken.create({
+      data: {
+        memberId,
+        type: 'EMAIL_VERIFY',
+        tokenHash: sha256(Buffer.from(raw)),
+        expiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+      },
+    }),
+  ]);
+  return raw;
+}
+
 export async function issueEmailVerificationCode(memberId: string): Promise<string> {
   const code = String(randomInt(100000, 1000000));
   const tokenHash = 'CODE:' + hmac(memberId + ':' + code, env.authSecret);
@@ -111,7 +131,17 @@ export async function verifyEmailToken(raw: string): Promise<string | null> {
 
   return prisma.$transaction(async (tx) => {
     const token = await tx.emailToken.findUnique({ where: { tokenHash } });
-    if (!token || token.type !== 'EMAIL_VERIFY' || token.usedAt || token.expiresAt <= now) return null;
+    if (!token || token.type !== 'EMAIL_VERIFY') return null;
+    if (token.usedAt) {
+      const alreadyVerified = await tx.member.findUnique({
+        where: { id: token.memberId },
+        select: { id: true, accountStatus: true, emailVerified: true },
+      });
+      return alreadyVerified?.accountStatus === 'ACTIVE' && alreadyVerified.emailVerified
+        ? alreadyVerified.id
+        : null;
+    }
+    if (token.expiresAt <= now) return null;
 
     const claimed = await tx.emailToken.updateMany({
       where: { id: token.id, type: 'EMAIL_VERIFY', usedAt: null, expiresAt: { gt: now } },

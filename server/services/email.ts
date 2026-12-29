@@ -51,17 +51,20 @@ function layout(title: string, body: string): string {
   </div>`;
 }
 
-export async function sendVerificationEmail(to: string, name: string, code: string): Promise<boolean> {
+export async function sendVerificationEmail(to: string, name: string, token: string): Promise<boolean> {
+  const link = `${env.appUrl}/verify-email?token=${encodeURIComponent(token)}`;
   return send({
     to,
-    subject: 'رمز تأكيد بريدك الإلكتروني — حركة تحرير الجزيرة',
+    subject: 'رابط تأكيد بريدك الإلكتروني — حركة تحرير الجزيرة',
     html: layout(
       'تأكيد البريد الإلكتروني',
-      '<p>مرحباً ' + escapeHtml(name) + '،</p><p>أدخل رمز التحقق التالي في صفحة تأكيد البريد لإكمال تفعيل عضويتك:</p>' +
-      '<p dir="ltr" style="font-size:32px;font-weight:700;letter-spacing:10px;text-align:center;background:#F8F6F0;padding:18px;border-radius:12px;color:#0F5132">' + escapeHtml(code) + '</p>' +
-      '<p style="font-size:12px;color:#4A5750">صلاحية الرمز 10 دقائق، ويُستخدم مرة واحدة فقط. إذا لم تطلب هذا التسجيل فتجاهل الرسالة.</p>',
+      '<p>مرحباً ' + escapeHtml(name) + '،</p>' +
+      '<p>اضغط الرابط التالي لتأكيد بريدك الإلكتروني وتفعيل عضويتك:</p>' +
+      '<p><a href="' + link + '" style="display:inline-block;background:#0F5132;color:#fff;padding:14px 26px;border-radius:10px;text-decoration:none;font-weight:700">تأكيد البريد الإلكتروني</a></p>' +
+      '<p style="font-size:12px;color:#4A5750">الرابط صالح لمدة 10 دقائق ويُستخدم مرة واحدة فقط. إذا لم تطلب هذا التسجيل فتجاهل الرسالة.</p>' +
+      '<p style="font-size:12px;word-break:break-all;direction:ltr"><a href="' + link + '">' + link + '</a></p>',
     ),
-    text: 'رمز تأكيد البريد الإلكتروني: ' + code + '\nصلاحية الرمز 10 دقائق ويستخدم مرة واحدة.',
+    text: 'مرحباً ' + name + '،\nلتأكيد بريدك الإلكتروني اضغط الرابط التالي:\n' + link + '\nالرابط صالح لمدة 10 دقائق ويُستخدم مرة واحدة فقط.',
   });
 }
 
