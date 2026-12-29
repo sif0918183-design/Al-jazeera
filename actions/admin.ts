@@ -8,7 +8,7 @@ import { prisma } from '@/lib/db';
 import { requirePermission } from '@/lib/session';
 import { recordAudit, requestMeta } from '@/lib/audit';
 import { sanitizeHtml } from '@/lib/sanitize';
-import { newsSchema, planSchema, reviewSchema, settingsSchema, statementSchema } from '@/lib/validation';
+import { newsSchema, planSchema, reviewSchema, settingsSchema, statementSchema } from '@/lib/validation/index';
 import { ui } from '@/lib/i18n/ar';
 import { reviewPayment, ServiceError } from '@/server/services/payment';
 import { reviewIdentity } from '@/server/services/identity';
