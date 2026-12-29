@@ -18,7 +18,7 @@ export function ResendVerificationForm() {
         <Input id="resend-email" name="email" type="email" dir="ltr" autoComplete="email" required />
       </Field>
       <SubmitButton className="w-full" pendingLabel="جارٍ الإرسال…">
-        إعادة إرسال رمز التحقق
+        إرسال رابط التحقق مرة أخرى
       </SubmitButton>
     </PersistentForm>
   );
