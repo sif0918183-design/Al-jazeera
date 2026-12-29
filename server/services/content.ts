@@ -257,7 +257,10 @@ export async function getBankDetails(): Promise<BankDetails> {
         supportMessage: map.get('support.bankMessage') ?? 'للدعم المالي المرتبط بعضوية، ارفع إشعار التحويل من لوحة العضو ليتم اعتماده من المسؤول المالي.',
       };
     },
-    demoBank,
+    {
+      ...demoBank,
+      supportMessage: 'للدعم المالي المرتبط بعضوية، ارفع إشعار التحويل من لوحة العضو ليتم اعتماده من المسؤول المالي.',
+    },
   );
 }
 
