@@ -13,7 +13,7 @@ import { signIn, signOut } from '@/lib/auth';
 import { getCurrentUser } from '@/lib/session';
 import { recordAudit, requestMeta } from '@/lib/audit';
 import { rateLimit } from '@/lib/rate-limit';
-import { consumeEmailToken, issueEmailToken, issueEmailVerificationCode, verifyEmailCode } from '@/server/services/auth-tokens';
+import { consumeEmailToken, issueEmailToken, issueEmailVerificationCode, issueEmailVerificationToken, verifyEmailCode } from '@/server/services/auth-tokens';
 import { nextMembershipNumber } from '@/server/services/membership';
 import { sendPasswordResetEmail, sendVerificationEmail } from '@/server/services/email';
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '@/lib/validation';
@@ -64,12 +64,12 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   // reporting it as a conflicting registration.
   if (existing) {
     if (isRetryOfPendingRegistration(existing, data)) {
-      const code = await issueEmailVerificationCode(existing.id);
-      const delivered = await sendVerificationEmail(existing.email, data.fullName, code);
+      const token = await issueEmailVerificationToken(existing.id);
+      const delivered = await sendVerificationEmail(existing.email, data.fullName, token);
       if (!delivered) {
         return {
           ok: false,
-          message: 'حسابك موجود ولم يُفعّل بعد، لكن تعذّر إرسال رسالة التحقق. حاول إعادة الإرسال لاحقاً.',
+          message: 'حسابك موجود ولم يُفعّل بعد، لكن تعذّر إرسال رابط التحقق. حاول إعادة الإرسال لاحقاً.',
         };
       }
       redirect('/verify-email?sent=1&resent=1');
@@ -116,8 +116,8 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
         select: { id: true, email: true, phone: true, accountStatus: true },
       });
       if (raced && isRetryOfPendingRegistration(raced, data)) {
-        const code = await issueEmailVerificationCode(raced.id);
-        const delivered = await sendVerificationEmail(raced.email, data.fullName, code);
+        const token = await issueEmailVerificationToken(raced.id);
+        const delivered = await sendVerificationEmail(raced.email, data.fullName, token);
         if (!delivered) {
           return {
             ok: false,
@@ -137,8 +137,8 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     throw error;
   }
 
-  const code = await issueEmailVerificationCode(member.id);
-  const verificationEmailSent = await sendVerificationEmail(member.email, member.fullName, code);
+  const token = await issueEmailVerificationToken(member.id);
+  const verificationEmailSent = await sendVerificationEmail(member.email, member.fullName, token);
   await recordAudit({
     actorId: member.id,
     actorRole: 'MEMBER',
@@ -150,7 +150,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   });
 
   if (!verificationEmailSent) {
-    return { ok: false, message: 'تم إنشاء الحساب، لكن تعذّر إرسال رمز التحقق. استخدم إعادة الإرسال بعد التأكد من إعداد خدمة البريد.' };
+    return { ok: false, message: 'تم إنشاء الحساب، لكن تعذّر إرسال رابط التحقق حالياً. تحقق من إعداد خدمة البريد ثم أعد طلب الإرسال.' };
   }
 
   redirect('/verify-email?sent=1');
@@ -181,7 +181,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
     if (!isEmailVerifiedAccount(member.accountStatus, member.emailVerified)) {
       if (member.accountStatus === 'PENDING_EMAIL_VERIFICATION' || !member.emailVerified) {
-        return { ok: false, message: ui.errors.emailNotVerified };
+        return { ok: false, message: 'بريدك الإلكتروني غير مؤكد. استخدم خيار «لم يصلك رابط التحقق؟» أسفل نموذج الدخول لإرسال رابط جديد.' };
       }
       return { ok: false, message: ui.errors.accountSuspended };
     }
@@ -356,10 +356,11 @@ export async function resendVerificationAction(_prev: ActionState, formData: For
 
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
   if (member && (member.accountStatus === 'PENDING_EMAIL_VERIFICATION' || (member.accountStatus === 'ACTIVE' && !member.emailVerified))) {
-    const code = await issueEmailVerificationCode(member.id);
-    const delivered = await sendVerificationEmail(member.email, member.fullName, code);
+    const token = await issueEmailVerificationToken(member.id);
+    const delivered = await sendVerificationEmail(member.email, member.fullName, token);
     if (!delivered) {
-      return { ok: false, message: 'تعذّر إرسال رمز التحقق: خدمة البريد غير مهيأة على هذا النشر. يرجى التواصل مع إدارة الموقع.' };
+      console.error('[auth] verification-link resend failed');
+      return { ok: false, message: 'تعذّر إرسال رابط التحقق حالياً. حاول لاحقاً أو تواصل مع إدارة الموقع.' };
     }
   }
   return { ok: true, message: 'إذا كان البريد بحاجة إلى تأكيد فسيصلك رمز جديد خلال دقائق.' };
