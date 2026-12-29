@@ -32,7 +32,7 @@ export default async function VerifyEmailPage({
     return (
       <div>
         <h1 className="text-2xl">تم تأكيد بريدك</h1>
-        <Alert tone="success" className="mt-4">تم التحقق من الرمز وتفعيل عضويتك الأساسية بنجاح.</Alert>
+        <Alert tone="success" className="mt-4">تم تأكيد بريدك الإلكتروني وتفعيل عضويتك الأساسية بنجاح.</Alert>
         <ButtonLink href="/login" className="mt-6 w-full">تسجيل الدخول</ButtonLink>
       </div>
     );
