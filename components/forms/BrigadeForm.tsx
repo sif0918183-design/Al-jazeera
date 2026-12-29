@@ -311,10 +311,10 @@ export function BrigadeForm({
 
           {remaining <= 0 ? (
             <Alert tone="warning" className="mt-4">
-              بلغت الحد الأقصى (5 تسجيلات) لهذا الجهاز. لا يمكن إرسال استمارة جديدة من هذا المتصفح.
+              بلغت الحد الأقصى المسموح لهذا الجهاز. لا يمكن إرسال استمارة جديدة من هذا المتصفح.
             </Alert>
           ) : (
-            <p className="mt-3 text-xs text-ink-500">متبقٍ لك {remaining} من أصل 5 تسجيلات على هذا الجهاز.</p>
+            <p className="mt-3 text-xs text-ink-500">يمكنك التسجيل مرة أخرى من هذا الجهاز.</p>
           )}
         </Panel>
       ) : null}
@@ -329,9 +329,6 @@ export function BrigadeForm({
                 مشفّرة ولا تظهر لأي زائر آخر.
               </p>
             </div>
-            <span className="rounded-full bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700">
-              متبقٍ {remaining} من 5
-            </span>
           </div>
 
           <PersistentForm action={action} state={state} className="mt-6 space-y-5">
@@ -578,13 +575,13 @@ export function BrigadeForm({
 
       {showForm && remaining <= 0 ? (
         <Alert tone="warning">
-          بلغت الحد الأقصى (5 تسجيلات) لهذا الجهاز. لا يمكن إرسال استمارة جديدة من هذا المتصفح.
+          بلغت الحد الأقصى المسموح لهذا الجهاز. لا يمكن إرسال استمارة جديدة من هذا المتصفح.
         </Alert>
       ) : null}
 
       {!last && !showForm && remaining <= 0 ? (
         <Alert tone="warning">
-          بلغت الحد الأقصى (5 تسجيلات) لهذا الجهاز. لا يمكن إرسال استمارة جديدة من هذا المتصفح.
+          بلغت الحد الأقصى المسموح لهذا الجهاز. لا يمكن إرسال استمارة جديدة من هذا المتصفح.
         </Alert>
       ) : null}
     </div>

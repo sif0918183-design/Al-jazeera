@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Lock, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowRight, Lock, ShieldCheck } from 'lucide-react';
 import { BrigadeForm } from '@/components/forms/BrigadeForm';
 import { Panel } from '@/components/ui/Surface';
 import { getBrigadeStatus } from '@/server/services/brigade';
@@ -56,9 +56,6 @@ export default async function BrigadePage() {
                 <Lock className="h-3.5 w-3.5 text-accent-300" aria-hidden />
                 بيانات مشفّرة
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-ink-100">
-                <Smartphone className="h-3.5 w-3.5 text-accent-300" aria-hidden />5 تسجيلات للجهاز
-              </span>
             </div>
           </div>
         </div>
@@ -92,12 +89,6 @@ export default async function BrigadePage() {
                   2
                 </span>
                 احتفظ بالرقم المرجعي الذي يظهر بعد الإرسال.
-              </li>
-              <li className="flex gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-700">
-                  3
-                </span>
-                يمكنك التسجيل حتى 5 مرات من الجهاز نفسه، ويُحفظ آخر تسجيل في متصفحك لتسهيل المراجعة.
               </li>
             </ol>
           </Panel>

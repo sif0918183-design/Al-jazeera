@@ -147,10 +147,6 @@ export default async function HomePage() {
               <div>
                 <p className="text-xs font-semibold text-accent-600">تسجيل عام</p>
                 <h2 className="mt-1 text-xl sm:text-2xl">الانضمام للواء خالد بن الوليد</h2>
-                <p className="mt-2 max-w-xl text-sm leading-7 text-ink-500">
-                  استمارة تسجيل عامة لا تتطلب حساباً. تُحفظ البيانات مشفّرة، ويمكن التسجيل حتى 5 مرات من الجهاز
-                  نفسه.
-                </p>
               </div>
             </div>
             <ButtonLink
