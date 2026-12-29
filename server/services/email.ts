@@ -59,12 +59,12 @@ export async function sendVerificationEmail(to: string, name: string, token: str
     html: layout(
       'تأكيد البريد الإلكتروني',
       '<p>مرحباً ' + escapeHtml(name) + '،</p>' +
-      '<p>اضغط الرابط التالي لتأكيد بريدك الإلكتروني وتفعيل عضويتك:</p>' +
-      '<p><a href="' + link + '" style="display:inline-block;background:#0F5132;color:#fff;padding:14px 26px;border-radius:10px;text-decoration:none;font-weight:700">تأكيد البريد الإلكتروني</a></p>' +
-      '<p style="font-size:12px;color:#4A5750">الرابط صالح لمدة 10 دقائق ويُستخدم مرة واحدة فقط. إذا لم تطلب هذا التسجيل فتجاهل الرسالة.</p>' +
+      '<p>اضغط الرابط التالي، ثم اضغط زر «تأكيد البريد الإلكتروني» في الصفحة لتفعيل عضويتك:</p>' +
+      '<p><a href="' + link + '" style="display:inline-block;background:#0F5132;color:#fff;padding:14px 26px;border-radius:10px;text-decoration:none;font-weight:700">فتح صفحة التأكيد</a></p>' +
+      '<p style="font-size:12px;color:#4A5750">الرابط صالح لمدة ساعة واحدة ويُستخدم مرة واحدة فقط. إذا لم تطلب هذا التسجيل فتجاهل الرسالة.</p>' +
       '<p style="font-size:12px;word-break:break-all;direction:ltr"><a href="' + link + '">' + link + '</a></p>',
     ),
-    text: 'مرحباً ' + name + '،\nلتأكيد بريدك الإلكتروني اضغط الرابط التالي:\n' + link + '\nالرابط صالح لمدة 10 دقائق ويُستخدم مرة واحدة فقط.',
+    text: 'مرحباً ' + name + '،\nلفتح صفحة تأكيد بريدك الإلكتروني اضغط الرابط التالي ثم اضغط زر التأكيد:\n' + link + '\nالرابط صالح لمدة ساعة واحدة ويُستخدم مرة واحدة فقط.',
   });
 }
 

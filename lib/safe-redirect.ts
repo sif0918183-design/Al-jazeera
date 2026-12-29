@@ -15,7 +15,11 @@ export function safeRedirectPath(value: unknown, fallback = '/dashboard'): strin
   try {
     const parsed = new URL(candidate, INTERNAL_ORIGIN);
     if (parsed.origin !== INTERNAL_ORIGIN) return fallback;
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    const path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    // Path normalization can turn "/..//host" into "//host"; a protocol-relative
+    // Location would send the browser to another site.
+    if (path.startsWith('//')) return fallback;
+    return path;
   } catch {
     return fallback;
   }

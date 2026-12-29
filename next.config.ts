@@ -44,12 +44,17 @@ const nextConfig: NextConfig = {
       { source: '/:path*', headers: securityHeaders },
       {
         source: '/:path*',
-        headers: [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }],
+        headers: [
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+        ],
         has: [{ type: 'header', key: 'x-forwarded-proto', value: 'https' }],
       },
       { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
       { source: '/dashboard/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
       { source: '/verify/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      { source: '/verify-email', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      { source: '/reset-password', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      { source: '/brigade', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];
   },
 };

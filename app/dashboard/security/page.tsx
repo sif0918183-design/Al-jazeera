@@ -21,16 +21,20 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
     select: { twoFactorEnabled: true, email: true, role: true },
   });
 
-  const secret = authenticator.generateSecret();
-  const otpauth = authenticator.keyuri(member?.email ?? user.email, 'Tahrir Al-Jazira', secret);
-  const qrCode = await QRCode.toDataURL(otpauth, { margin: 1, width: 320 });
+  let setup: { secret: string; qrCode: string } | null = null;
+  if (!member?.twoFactorEnabled) {
+    const secret = authenticator.generateSecret();
+    const otpauth = authenticator.keyuri(member?.email ?? user.email, 'Tahrir Al-Jazira', secret);
+    setup = { secret, qrCode: await QRCode.toDataURL(otpauth, { margin: 1, width: 320 }) };
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl">الأمان</h1>
         <p className="mt-2 text-sm text-ink-500">
-          المصادقة الثنائية إلزامية لحسابات الإدارة. ننصح بتفعيلها لكل الأعضاء.
+          المصادقة الثنائية إلزامية لحسابات الإدارة، واختيارية لبقية الأعضاء. عند تفعيلها سيُطلب الرمز في كل
+          تسجيل دخول.
         </p>
       </div>
 
@@ -59,10 +63,10 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         </div>
 
         <div className="mt-6">
-          {member?.twoFactorEnabled ? (
-            <DisableTwoFactorForm />
+          {setup ? (
+            <TwoFactorForm secret={setup.secret} qrCode={setup.qrCode} />
           ) : (
-            <TwoFactorForm secret={secret} qrCode={qrCode} />
+            <DisableTwoFactorForm />
           )}
         </div>
       </Panel>

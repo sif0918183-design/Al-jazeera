@@ -14,11 +14,14 @@ export const emailSchema = z
 export const phoneSchema = z
   .string()
   .trim()
-  .min(9, 'رقم الهاتف مطلوب')
+  .min(1, 'رقم الهاتف مطلوب')
   .transform((value, ctx) => {
     const normalized = normalizeSudanesePhone(value);
     if (!normalized) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'رقم هاتف سوداني غير صحيح (مثال: +249912345678)' });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'رقم هاتف سوداني غير صحيح (مثال: +249912345678)',
+      });
       return z.NEVER;
     }
     return normalized;
@@ -39,7 +42,9 @@ export const registerSchema = z
     password: passwordSchema,
     confirmPassword: z.string(),
     nationality: z.string().trim().min(2, 'الجنسية مطلوبة').max(60),
-    birthDate: z.coerce.date().refine((date) => date > new Date('1900-01-01'), 'تاريخ ميلاد غير صحيح'),
+    birthDate: z.coerce
+      .date()
+      .refine((date) => date > new Date('1900-01-01') && date <= new Date(), 'تاريخ ميلاد غير صحيح'),
     currentState: z.string().trim().min(2, 'ولاية الإقامة مطلوبة').max(60),
     originState: z.string().trim().min(2, 'الولاية الأصلية مطلوبة').max(60),
     profession: z.string().trim().min(2, 'المهنة مطلوبة').max(80),
@@ -54,13 +59,13 @@ export const registerSchema = z
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'كلمة المرور مطلوبة'),
-  token: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'رمز التحقق يجب أن يكون 6 أرقام')
-    .optional()
-    .or(z.literal('')),
+  token: z.string().trim().max(10, 'رمز التحقق غير صحيح').optional().or(z.literal('')),
 });
+
+export const twoFactorTokenSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'رمز التحقق يجب أن يكون 6 أرقام');
 
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
@@ -214,6 +219,57 @@ export const planSchema = z.object({
   includesCard: z.boolean().default(false),
   benefits: z.string().max(1000).default(''),
 });
+
+const brigadeText = (label: string, min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(min, `${label} مطلوب`)
+    .max(max, `${label} طويل جداً`)
+    .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), 'الحقل يحتوي على محارف غير صحيحة');
+
+const optionalBrigadeText = (max: number) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().trim().max(max, 'الحقل طويل جداً').optional(),
+  );
+
+const optionalBrigadePhone = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  phoneSchema.optional(),
+);
+
+const brigadePlace = (label: string) => brigadeText(label, 2, 120);
+
+export const brigadeRegistrationSchema = z.object({
+  fullName: brigadeText('الاسم رباعي', 3, 120).regex(
+    /^[\p{L}\p{M}\s'.-]+$/u,
+    'الاسم يجب أن يحتوي على حروف فقط',
+  ),
+  gender: z.enum(['ذكر', 'أنثى'], { message: 'الجنس مطلوب' }),
+  maritalStatus: z.enum(['أعزب', 'متزوج', 'أرمل', 'مطلق'], { message: 'الحالة الاجتماعية مطلوبة' }),
+  birthDate: z.coerce
+    .date()
+    .refine((date) => date > new Date('1900-01-01') && date <= new Date(), 'تاريخ ميلاد غير صحيح'),
+  birthPlace: brigadePlace('مكان الميلاد'),
+  originCity: brigadePlace('المدينة الأصل'),
+  currentCity: brigadePlace('المدينة الحالية'),
+  currentResidence: brigadeText('السكن الحالي', 5, 200),
+  education: brigadeText('المؤهل الدراسي', 2, 120),
+  major: optionalBrigadeText(120),
+  job: brigadeText('الوظيفة الحالية', 2, 120),
+  training: z.enum(['جيد', 'متوسط', 'غير متدرب'], { message: 'حالة التدريب مطلوبة' }),
+  bloodType: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], {
+    message: 'فصيلة الدم مطلوبة',
+  }),
+  chronicDiseases: optionalBrigadeText(500),
+  phone: optionalBrigadePhone,
+  whatsapp: phoneSchema,
+  consent: z.literal(true, { message: 'يجب الموافقة على حفظ البيانات' }),
+  website: z.string().max(200).optional().default(''),
+});
+
+export type BrigadeRegistrationInput = z.infer<typeof brigadeRegistrationSchema>;
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

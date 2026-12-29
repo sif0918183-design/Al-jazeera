@@ -14,6 +14,7 @@ import { reviewPayment, ServiceError } from '@/server/services/payment';
 import { reviewIdentity } from '@/server/services/identity';
 import { issueCardForMember } from '@/server/services/card';
 import { serviceErrorMessage } from '@/lib/error-messages';
+import { hasVerifiedEmail } from '@/server/services/registration';
 import type { ActionState } from './types';
 
 export async function reviewPaymentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -118,6 +119,13 @@ export async function changeMemberStatusAction(_prev: ActionState, formData: For
   if (!member) return { ok: false, message: 'العضو غير موجود.' };
   if (member.role === 'SUPER_ADMIN' && admin.role !== 'SUPER_ADMIN') {
     return { ok: false, message: ui.errors.forbidden };
+  }
+  if (action === 'activate' && !hasVerifiedEmail(member.emailVerified)) {
+    return {
+      ok: false,
+      message:
+        'لا يمكن تفعيل حساب لم يؤكد بريده الإلكتروني. اطلب من العضو تأكيد البريد أولاً، ثم أعد المحاولة.',
+    };
   }
 
   await prisma.member.update({

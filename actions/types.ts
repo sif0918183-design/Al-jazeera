@@ -3,4 +3,6 @@ export type ActionState = {
   message?: string;
   errors?: Record<string, string[]>;
   data?: Record<string, unknown>;
+  requiresTwoFactor?: boolean;
+  secondFactorPrompt?: boolean;
 } | null;

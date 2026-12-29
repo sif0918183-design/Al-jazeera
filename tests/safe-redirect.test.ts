@@ -8,6 +8,7 @@ describe('safeRedirectPath', () => {
 
   it('rejects protocol-relative and absolute external URLs', () => {
     expect(safeRedirectPath('//evil.example/path')).toBe('/dashboard');
+    expect(safeRedirectPath('/..//evil.example/path')).toBe('/dashboard');
     expect(safeRedirectPath('https://evil.example/path')).toBe('/dashboard');
   });
 

@@ -43,7 +43,7 @@ export default async function HomePage() {
   return (
     <>
       <section className="relative overflow-hidden bg-ink-900 text-surface">
-        <div className="pointer-events-none absolute inset-0 pattern-lines opacity-30" aria-hidden />
+        <div className="pattern-lines pointer-events-none absolute inset-0 opacity-30" aria-hidden />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -68,18 +68,28 @@ export default async function HomePage() {
             <p className="mt-3 font-heading text-base text-ink-300">{site.slogan}</p>
 
             <p className="mt-6 max-w-xl text-sm leading-8 text-ink-300 sm:text-base">
-              موقع رسمي للتعريف بالحركة وبرنامجها وبياناتها، ويتيح الانضمام إلكترونياً ومتابعة العضوية
-              والبطاقة الإلكترونية.
+              موقع رسمي للتعريف بالحركة وبرنامجها وبياناتها، ويتيح الانضمام إلكترونياً ومتابعة العضوية والبطاقة
+              الإلكترونية.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="/register" variant="gold" size="lg">
                 {ui.common.joinNow}
               </ButtonLink>
-              <ButtonLink href="/support" variant="outline" size="lg" className="border-white/20 bg-white/5 text-white hover:bg-white/10">
+              <ButtonLink
+                href="/support"
+                variant="outline"
+                size="lg"
+                className="border-white/20 bg-white/5 text-white hover:bg-white/10"
+              >
                 {ui.common.support}
               </ButtonLink>
-              <ButtonLink href="/statements" variant="ghost" size="lg" className="text-ink-300 hover:bg-white/10 hover:text-white">
+              <ButtonLink
+                href="/statements"
+                variant="ghost"
+                size="lg"
+                className="text-ink-300 hover:bg-white/10 hover:text-white"
+              >
                 {ui.common.readStatements}
               </ButtonLink>
             </div>
@@ -120,7 +130,39 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className="h-1 w-full bg-gradient-to-l from-primary-500 via-accent-400 to-primary-500" aria-hidden />
+        <div
+          className="h-1 w-full bg-gradient-to-l from-primary-500 via-accent-400 to-primary-500"
+          aria-hidden
+        />
+      </section>
+
+      <section className="container-page py-8">
+        <div className="relative overflow-hidden rounded-3xl border border-primary-100 bg-gradient-to-l from-primary-50 via-white to-accent-50 p-6 shadow-soft sm:p-8">
+          <div className="pattern-lines pointer-events-none absolute inset-0 opacity-10" aria-hidden />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-500 text-white">
+                <ShieldCheck className="h-6 w-6" aria-hidden />
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-accent-600">تسجيل عام</p>
+                <h2 className="mt-1 text-xl sm:text-2xl">الانضمام للواء خالد بن الوليد</h2>
+                <p className="mt-2 max-w-xl text-sm leading-7 text-ink-500">
+                  استمارة تسجيل عامة لا تتطلب حساباً. تُحفظ البيانات مشفّرة، ويمكن التسجيل حتى 5 مرات من الجهاز
+                  نفسه.
+                </p>
+              </div>
+            </div>
+            <ButtonLink
+              href="/brigade"
+              variant="primary"
+              size="lg"
+              className="w-full shrink-0 text-center sm:w-auto"
+            >
+              الانضمام للواء خالد بن الوليد
+            </ButtonLink>
+          </div>
+        </div>
       </section>
 
       <section className="container-page py-16">
@@ -158,7 +200,10 @@ export default async function HomePage() {
             }
           />
           {statements.items.length === 0 ? (
-            <EmptyState title="لا توجد بيانات منشورة بعد" description="ستظهر البيانات الرسمية هنا فور نشرها." />
+            <EmptyState
+              title="لا توجد بيانات منشورة بعد"
+              description="ستظهر البيانات الرسمية هنا فور نشرها."
+            />
           ) : (
             <div className="grid gap-5 md:grid-cols-3">
               {statements.items.map((statement, index) => (
@@ -196,7 +241,10 @@ export default async function HomePage() {
           <SectionHeading eyebrow="الفعاليات" title="فعاليات قادمة" />
           <div className="grid gap-4 sm:grid-cols-2">
             {events.map((event) => (
-              <article key={event.id} className="flex gap-4 rounded-2xl border border-ink-100 bg-white p-5 shadow-soft">
+              <article
+                key={event.id}
+                className="flex gap-4 rounded-2xl border border-ink-100 bg-white p-5 shadow-soft"
+              >
                 <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-primary-50 text-primary-700">
                   <CalendarDays className="h-5 w-5" aria-hidden />
                 </div>
@@ -215,7 +263,7 @@ export default async function HomePage() {
 
       <section className="container-page pb-20">
         <div className="relative overflow-hidden rounded-3xl bg-primary-500 px-6 py-12 text-center text-white sm:px-12">
-          <div className="pointer-events-none absolute inset-0 pattern-lines opacity-20" aria-hidden />
+          <div className="pattern-lines pointer-events-none absolute inset-0 opacity-20" aria-hidden />
           <div className="relative">
             <h2 className="text-2xl text-white sm:text-3xl">كن جزءاً من الحركة</h2>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-8 text-primary-50">
@@ -226,7 +274,12 @@ export default async function HomePage() {
               <ButtonLink href="/register" variant="gold" size="lg">
                 {ui.common.joinNow}
               </ButtonLink>
-              <ButtonLink href="/volunteer" variant="outline" size="lg" className="border-white/30 bg-transparent text-white hover:bg-white/10">
+              <ButtonLink
+                href="/volunteer"
+                variant="outline"
+                size="lg"
+                className="border-white/30 bg-transparent text-white hover:bg-white/10"
+              >
                 تطوّع معنا
               </ButtonLink>
             </div>

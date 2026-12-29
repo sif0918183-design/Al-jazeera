@@ -9,7 +9,7 @@ declare module 'next-auth' {
       tier: string;
       status: string;
       twoFactorEnabled: boolean;
-      memberUpdatedAt: number;
+      sessionVersion: number;
     } & DefaultSession['user'];
   }
 
@@ -18,7 +18,7 @@ declare module 'next-auth' {
     tier?: string;
     status?: string;
     twoFactorEnabled?: boolean;
-    memberUpdatedAt?: number;
+    sessionVersion?: number;
   }
 }
 
@@ -29,6 +29,6 @@ declare module '@auth/core/jwt' {
     tier?: string;
     status?: string;
     twoFactorEnabled?: boolean;
-    memberUpdatedAt?: number;
+    sessionVersion?: number;
   }
 }

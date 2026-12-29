@@ -118,9 +118,9 @@ model SiteSetting {
 }
 
 model Payment {
-  id             String        @id @default(cuid())
+  id             String         @id @default(cuid())
   memberId       String
-  member         Member        @relation(fields: [memberId], references: [id])
+  member         Member         @relation(fields: [memberId], references: [id])
   tier           Tier
   purpose        PaymentPurpose @default(MEMBERSHIP)
   expectedAmount Int
@@ -128,15 +128,15 @@ model Payment {
   transferDate   DateTime
   referenceNo    String?
   memberNote     String?
-  currency       String        @default("SDG")
+  currency       String         @default("SDG")
   bankSnapshot   Json
   receiptKey     String
-  receiptHash    String        @unique
-  status         PaymentStatus @default(UNDER_REVIEW)
+  receiptHash    String         @unique
+  status         PaymentStatus  @default(UNDER_REVIEW)
   reviewedById   String?
   reviewNote     String?
   reviewedAt     DateTime?
-  createdAt      DateTime      @default(now())
+  createdAt      DateTime       @default(now())
 
   @@index([memberId, status])
   @@index([status, createdAt])
@@ -271,6 +271,29 @@ model VolunteerApplication {
   createdAt    DateTime     @default(now())
 
   @@index([status])
+}
+
+model BrigadeRegistration {
+  id         String   @id @default(cuid())
+  reference  String   @unique
+  payload    String
+  deviceHash String
+  ipHash     String?
+  userAgent  String?
+  status     String   @default("NEW")
+  consentAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([deviceHash, createdAt])
+  @@index([createdAt])
+  @@index([status, createdAt])
+}
+
+model BrigadeDevice {
+  deviceHash  String   @id
+  submissions Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model AuditLog {

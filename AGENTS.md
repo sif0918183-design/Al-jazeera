@@ -40,3 +40,18 @@
 - قبل أي تشخيص لخطأ 500 في `/admin`: افتح `/api/health` وتأكد أن `schema.state = ready`. إن كان `outdated` فالسبب ترحيلات غير مطبَّقة، والحل `npx prisma migrate deploy`.
 - أخطاء Prisma لا تُترك تصل كـ 500: مرّرها على `describeDbFailure` وأعرض `DbFailureNotice` في الشاشة الإدارية.
 
+
+## المصادقة والتحقق (Auth invariants)
+
+- لا تبدأ الجلسة إلا لحساب `ACTIVE` مع `emailVerified` مسجّل. البوابة الوحيدة هي `loginBlockReason` في `server/services/registration.ts`، ويستدعيها إجراء الدخول ومزوّد NextAuth معاً.
+- التحقق من البريد يتم عبر رابط ثم زر تأكيد (POST). لا تستهلك الرمز عند طلب GET لأن فاحصي البريد يفتحون الروابط تلقائياً؛ استخدم `inspectEmailToken` للعرض و`verifyEmailToken` للتأكيد.
+- حقل رمز المصادقة الثنائية يظهر فقط بعد كلمة مرور صحيحة لحساب `twoFactorEnabled`، وليس لكل الحسابات.
+- إعادة إرسال رابط التحقق لا تُبطل الروابط السابقة (حتى لا يضيع الرابط عند فشل البريد)؛ عند نجاح التأكيد تُستهلك كل روابط العضو. مدة الصلاحية ساعة واحدة.
+
+## استمارة لواء خالد بن الوليد (`/brigade`)
+
+- صفحة عامة لا تتطلب تسجيل دخول، لكنها ليست محتوى عاماً: `robots: noindex` ورأس `X-Robots-Tag: noindex, nofollow`.
+- كل بيانات النموذج تُخزَّن داخل `BrigadeRegistration.payload` مشفّرة بـ AES-256-GCM عبر `encryptString`؛ لا تُخزَّن الحقول الشخصية في أعمدة نصية. غياب `FILE_ENCRYPTION_KEY` يمنع الحفظ (fail-closed).
+- هوية الجهاز في كوكي `brigade_device` موقّعة بـ HMAC (`BRIGADE_DEVICE_SECRET` أو `AUTH_SECRET`)، وتُخزَّن في القاعدة كـ `deviceHash` فقط. العدّاد `BrigadeDevice` يسمح بـ 5 تسجيلات لكل جهاز بشكل ذرّي؛ الحد الإضافي 10 محاولات/ساعة لكل IP.
+- «آخر تسجيل» يُحفظ في `localStorage` في متصفح المستخدم فقط (وليس على الخادم) لعرضه وتعبئة النموذج عند «تسجيل مرة أخرى»؛ يجب تنظيفه في الأجهزة المشتركة.
+- بعد نشر التغيير يجب تطبيق ترحيل `20261229103000_add_brigade_registrations` على قاعدة الإنتاج: `npx prisma migrate deploy`. `/api/health` يعتبر الجدولين مفقودين إن لم يُطبَّق الترحيل.

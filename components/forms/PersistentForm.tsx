@@ -7,13 +7,15 @@ export function PersistentForm({
   className,
   children,
   state,
+  keepPassword = false,
 }: {
   action: (formData: FormData) => void;
   className?: string;
   children: React.ReactNode;
   state?: { ok: boolean } | null;
+  keepPassword?: boolean;
 }) {
-  const ref = useFormValuePersistence<HTMLFormElement>({ enabled: !state?.ok });
+  const ref = useFormValuePersistence<HTMLFormElement>({ enabled: !state?.ok, keepPassword });
   return (
     <form ref={ref} action={action} className={className}>
       {children}
