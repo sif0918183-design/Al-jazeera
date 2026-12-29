@@ -131,7 +131,17 @@ export async function verifyEmailToken(raw: string): Promise<string | null> {
 
   return prisma.$transaction(async (tx) => {
     const token = await tx.emailToken.findUnique({ where: { tokenHash } });
-    if (!token || token.type !== 'EMAIL_VERIFY' || token.usedAt || token.expiresAt <= now) return null;
+    if (!token || token.type !== 'EMAIL_VERIFY') return null;
+    if (token.usedAt) {
+      const alreadyVerified = await tx.member.findUnique({
+        where: { id: token.memberId },
+        select: { id: true, accountStatus: true, emailVerified: true },
+      });
+      return alreadyVerified?.accountStatus === 'ACTIVE' && alreadyVerified.emailVerified
+        ? alreadyVerified.id
+        : null;
+    }
+    if (token.expiresAt <= now) return null;
 
     const claimed = await tx.emailToken.updateMany({
       where: { id: token.id, type: 'EMAIL_VERIFY', usedAt: null, expiresAt: { gt: now } },
