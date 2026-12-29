@@ -363,5 +363,5 @@ export async function resendVerificationAction(_prev: ActionState, formData: For
       return { ok: false, message: 'تعذّر إرسال رابط التحقق حالياً. حاول لاحقاً أو تواصل مع إدارة الموقع.' };
     }
   }
-  return { ok: true, message: 'إذا كان البريد بحاجة إلى تأكيد فسيصلك رمز جديد خلال دقائق.' };
+  return { ok: true, message: 'إذا كان البريد بحاجة إلى تأكيد فسيصلك رابط جديد خلال دقائق.' };
 }
