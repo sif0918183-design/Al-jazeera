@@ -5,15 +5,14 @@ import { authenticator } from 'otplib';
 import { env, flags } from './env';
 import { prisma } from './db';
 import { loginSchema } from './validation';
-import { isEmailVerifiedAccount } from '@/server/services/registration';
+import { loginBlockReason, requiresSecondFactor } from '@/server/services/registration';
+import { clearFailedLogins, recordFailedLogin, sessionVersion, verifyDummyPassword } from '@/server/services/login';
 import { decryptString, encryptString, isEncryptedString } from './crypto';
 
 // Allow one 30s step of clock drift on both sides when checking TOTP codes.
 authenticator.options = { window: 1 };
 import { rateLimit } from './rate-limit';
 
-const MAX_FAILED_LOGINS = 5;
-const LOCK_MINUTES = 15;
 const authSecret = env.authSecret;
 
 if (process.env.VERCEL_ENV === 'production' && !authSecret) {
@@ -47,53 +46,38 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!limit.ok) return null;
 
         const member = await prisma.member.findUnique({ where: { email } });
-        if (!member) return null;
-        if (member.lockedUntil && member.lockedUntil > new Date()) return null;
-        if (!isEmailVerifiedAccount(member.accountStatus, member.emailVerified)) return null;
-
-        const recordFailedLogin = async () => {
-          await prisma.$executeRaw`
-            UPDATE "Member"
-            SET "failedLogins" = "failedLogins" + 1,
-                "lockedUntil" = CASE
-                  WHEN "failedLogins" + 1 >= ${MAX_FAILED_LOGINS}
-                  THEN NOW() + (${LOCK_MINUTES} * INTERVAL '1 minute')
-                  ELSE "lockedUntil"
-                END,
-                "updatedAt" = NOW()
-            WHERE id = ${member.id}
-          `;
-        };
+        if (!member) {
+          await verifyDummyPassword(password);
+          return null;
+        }
+        if (loginBlockReason(member)) return null;
 
         const valid = await verify(member.passwordHash, password).catch(() => false);
         if (!valid) {
-          await recordFailedLogin();
+          await recordFailedLogin(member.id);
           return null;
         }
 
-        let memberUpdatedAt = member.updatedAt;
-        if (member.role !== 'MEMBER' && member.twoFactorEnabled) {
-          const secret = member.twoFactorSecret ? decryptString(member.twoFactorSecret) : null;
+        if (requiresSecondFactor(member)) {
+          let secret: string | null = null;
+          try {
+            secret = member.twoFactorSecret ? decryptString(member.twoFactorSecret) : null;
+          } catch {
+            return null;
+          }
           if (!token || !secret || !authenticator.check(token, secret)) {
-            await recordFailedLogin();
+            await recordFailedLogin(member.id);
             return null;
           }
           if (member.twoFactorSecret && !isEncryptedString(member.twoFactorSecret)) {
-            const upgraded = await prisma.member.update({
+            await prisma.member.update({
               where: { id: member.id },
               data: { twoFactorSecret: encryptString(member.twoFactorSecret) },
-              select: { updatedAt: true },
             });
-            memberUpdatedAt = upgraded.updatedAt;
           }
         }
         if (member.failedLogins !== 0 || member.lockedUntil) {
-          const updated = await prisma.member.update({
-            where: { id: member.id },
-            data: { failedLogins: 0, lockedUntil: null },
-            select: { updatedAt: true },
-          });
-          memberUpdatedAt = updated.updatedAt;
+          await clearFailedLogins(member.id);
         }
 
         return {
@@ -104,7 +88,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           tier: member.tier,
           status: member.accountStatus,
           twoFactorEnabled: member.twoFactorEnabled,
-          memberUpdatedAt: memberUpdatedAt.getTime(),
+          sessionVersion: sessionVersion(member),
         };
       },
     }),
@@ -117,7 +101,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.tier = user.tier ?? 'SUPPORTER';
         token.status = user.status ?? 'ACTIVE';
         token.twoFactorEnabled = user.twoFactorEnabled ?? false;
-        token.memberUpdatedAt = user.memberUpdatedAt ?? Date.now();
+        token.sessionVersion = user.sessionVersion ?? Date.now();
       }
       return token;
     },
@@ -127,7 +111,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.user.tier = token.tier ?? 'SUPPORTER';
       session.user.status = token.status ?? 'ACTIVE';
       session.user.twoFactorEnabled = Boolean(token.twoFactorEnabled);
-      session.user.memberUpdatedAt = token.memberUpdatedAt ?? 0;
+      session.user.sessionVersion = token.sessionVersion ?? 0;
       return session;
     },
   },

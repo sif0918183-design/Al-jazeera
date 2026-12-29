@@ -4,6 +4,7 @@ import { auth } from './auth';
 import { prisma } from './db';
 import { can, isAdminRole, type Permission } from './rbac';
 import { isEmailVerifiedAccount } from '@/server/services/registration';
+import { sessionVersion } from '@/server/services/login';
 
 export type SessionUser = {
   id: string;
@@ -18,8 +19,8 @@ export type SessionUser = {
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const session = await auth();
   const id = session?.user?.id;
-  const sessionUpdatedAt = session?.user?.memberUpdatedAt;
-  if (!id || typeof sessionUpdatedAt !== 'number') return null;
+  const tokenVersion = session?.user?.sessionVersion;
+  if (!id || typeof tokenVersion !== 'number') return null;
 
   const member = await prisma.member.findUnique({
     where: { id },
@@ -32,12 +33,12 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       accountStatus: true,
       emailVerified: true,
       twoFactorEnabled: true,
-      updatedAt: true,
+      passwordHash: true,
     },
   }).catch(() => null);
 
   if (!member || !isEmailVerifiedAccount(member.accountStatus, member.emailVerified)) return null;
-  if (member.updatedAt.getTime() !== sessionUpdatedAt) return null;
+  if (sessionVersion(member) !== tokenVersion) return null;
 
   return {
     id: member.id,

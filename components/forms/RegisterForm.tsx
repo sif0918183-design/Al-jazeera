@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { registerAction } from '@/actions/auth';
 import type { ActionState } from '@/actions/types';
 import { Field, Input, Checkbox } from '@/components/ui/Field';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { SubmitButton } from '@/components/ui/SubmitButton';
 import { Alert } from '@/components/ui/Alert';
 import { ui } from '@/lib/i18n/ar';
@@ -38,8 +39,21 @@ export function RegisterForm() {
     register,
     trigger,
     getValues,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({ mode: 'onTouched' });
+  const values = watch();
+
+  useEffect(() => {
+    if (!state || state.ok) return;
+    const keys = Object.keys(state.errors ?? {});
+    const accountFields = ['fullName', 'email', 'phone', 'password', 'confirmPassword'];
+    const profileFields = ['nationality', 'birthDate', 'currentState', 'originState', 'profession'];
+    if (keys.some((key) => accountFields.includes(key))) setStep(0);
+    else if (keys.some((key) => profileFields.includes(key))) setStep(1);
+    else if (keys.some((key) => ['interests', 'consent'].includes(key))) setStep(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [state]);
 
   const next = async () => {
     const fields =
@@ -57,7 +71,11 @@ export function RegisterForm() {
     <PersistentForm action={formAction} state={state} className="space-y-6">
       <ol className="flex items-center gap-2 text-xs font-semibold">
         {steps.map((label, index) => (
-          <li key={label} className="flex flex-1 items-center gap-2">
+          <li
+            key={label}
+            className="flex flex-1 items-center gap-2"
+            aria-current={index === step ? 'step' : undefined}
+          >
             <span
               className={cn(
                 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border',
@@ -70,10 +88,13 @@ export function RegisterForm() {
             >
               {index < step ? <Check className="h-4 w-4" aria-hidden /> : index + 1}
             </span>
-            <span className={index === step ? 'text-ink' : 'text-ink-500'}>{label}</span>
+            <span className={cn('hidden sm:inline', index === step ? 'text-ink' : 'text-ink-500')}>{label}</span>
           </li>
         ))}
       </ol>
+      <p className="-mt-3 text-center text-xs font-semibold text-ink-700 sm:hidden">
+        الخطوة {step + 1} من {steps.length}: {steps[step]}
+      </p>
 
       {state && !state.ok && state.message ? <Alert tone="error">{state.message}</Alert> : null}
 
@@ -111,9 +132,8 @@ export function RegisterForm() {
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={ui.auth.password} htmlFor="password" required error={fieldError('password')}>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               {...register('password', {
                 required: 'كلمة المرور مطلوبة',
@@ -123,9 +143,8 @@ export function RegisterForm() {
             />
           </Field>
           <Field label={ui.auth.confirmPassword} htmlFor="confirmPassword" required error={fieldError('confirmPassword')}>
-            <Input
+            <PasswordInput
               id="confirmPassword"
-              type="password"
               autoComplete="new-password"
               {...register('confirmPassword', {
                 required: 'تأكيد كلمة المرور مطلوب',
@@ -142,7 +161,7 @@ export function RegisterForm() {
             <Input id="nationality" defaultValue="سوداني" {...register('nationality', { required: 'الجنسية مطلوبة' })} />
           </Field>
           <Field label={ui.auth.birthDate} htmlFor="birthDate" required error={fieldError('birthDate')}>
-            <Input id="birthDate" type="date" {...register('birthDate', { required: 'تاريخ الميلاد مطلوب' })} />
+            <Input id="birthDate" type="date" max={new Date().toISOString().slice(0, 10)} {...register('birthDate', { required: 'تاريخ الميلاد مطلوب' })} />
           </Field>
           <Field label={ui.auth.currentState} htmlFor="currentState" required error={fieldError('currentState')}>
             <Input id="currentState" placeholder="ولاية الإقامة" {...register('currentState', { required: 'مطلوب' })} />
@@ -194,23 +213,23 @@ export function RegisterForm() {
           <dl className="mt-3 grid gap-2 text-ink-500 sm:grid-cols-2">
             <div>
               <dt className="text-xs">الاسم</dt>
-              <dd className="font-semibold text-ink">{getValues('fullName')}</dd>
+              <dd className="font-semibold text-ink">{values.fullName}</dd>
             </div>
             <div>
               <dt className="text-xs">البريد</dt>
               <dd dir="ltr" className="text-start font-semibold text-ink">
-                {getValues('email')}
+                {values.email}
               </dd>
             </div>
             <div>
               <dt className="text-xs">الهاتف</dt>
               <dd dir="ltr" className="text-start font-semibold text-ink">
-                {getValues('phone')}
+                {values.phone}
               </dd>
             </div>
             <div>
               <dt className="text-xs">الولاية</dt>
-              <dd className="font-semibold text-ink">{getValues('currentState')}</dd>
+              <dd className="font-semibold text-ink">{values.currentState}</dd>
             </div>
           </dl>
         </div>
@@ -262,6 +281,13 @@ export function RegisterForm() {
           <SubmitButton pendingLabel="جارٍ إنشاء الحساب…">إنشاء الحساب</SubmitButton>
         )}
       </div>
+
+      <p className="text-center text-sm text-ink-500">
+        {ui.auth.hasAccount}{' '}
+        <Link href="/login" className="font-semibold text-primary-600 hover:text-primary-700">
+          {ui.common.login}
+        </Link>
+      </p>
     </PersistentForm>
   );
 }

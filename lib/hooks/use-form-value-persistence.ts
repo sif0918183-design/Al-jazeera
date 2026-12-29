@@ -13,15 +13,19 @@ function isField(el: Element | RadioNodeList | null): el is Field {
  * everything the member typed whenever validation fails. Snapshot the submitted
  * values and put them back after the reset lands.
  *
- * Passwords and files are never restored: files cannot be reassigned, and
- * re-filling a password after a rejected attempt hides the failure.
+ * Files are never restored: the browser cannot reassign them. Passwords are
+ * skipped by default; the login form opts in so a member can add a second-factor
+ * code without retyping the password.
  */
 export function useFormValuePersistence<T extends HTMLFormElement = HTMLFormElement>({
   enabled = true,
-}: { enabled?: boolean } = {}) {
+  keepPassword = false,
+}: { enabled?: boolean; keepPassword?: boolean } = {}) {
   const ref = useRef<T>(null);
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
+  const keepPasswordRef = useRef(keepPassword);
+  keepPasswordRef.current = keepPassword;
 
   useEffect(() => {
     const form = ref.current;
@@ -33,7 +37,8 @@ export function useFormValuePersistence<T extends HTMLFormElement = HTMLFormElem
       snapshot = [];
       for (const el of Array.from(form.elements)) {
         if (!isField(el) || !el.name) continue;
-        if (el instanceof HTMLInputElement && ['file', 'password', 'hidden'].includes(el.type)) continue;
+        if (el instanceof HTMLInputElement && ['file', 'hidden'].includes(el.type)) continue;
+        if (el instanceof HTMLInputElement && el.type === 'password' && !keepPasswordRef.current) continue;
         if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
           snapshot.push({ name: el.name, value: el.value, checked: el.checked });
           continue;

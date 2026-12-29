@@ -1,4 +1,9 @@
-const appUrl = (process.env.APP_URL ?? process.env.AUTH_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+const appUrl = (
+  process.env.APP_URL ??
+  process.env.AUTH_URL ??
+  (vercelHost ? `https://${vercelHost}` : 'http://localhost:3000')
+).replace(/\/+$/, '');
 
 function firstSet(...names: string[]): string {
   for (const name of names) {

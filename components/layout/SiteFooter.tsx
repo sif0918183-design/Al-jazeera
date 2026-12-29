@@ -10,7 +10,13 @@ export function SiteFooter() {
         <div className="md:col-span-2">
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/5 ring-1 ring-accent-400/40">
-              <Image src="/brand/logo-mark-light.png" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
+              <Image
+                src="/brand/logo-mark-light.png"
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 object-contain"
+              />
             </span>
             <div>
               <p className="font-heading text-lg font-extrabold text-white">{site.name}</p>
@@ -34,6 +40,11 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link href="/brigade" className="transition-colors hover:text-accent-300">
+                الانضمام للواء خالد بن الوليد
+              </Link>
+            </li>
           </ul>
         </div>
 
@@ -46,7 +57,7 @@ export function SiteFooter() {
                 <span>الفرص المتاحة حالياً</span>
               </Link>
             </li>
-            <li className="text-xs leading-6 text-ink-400">
+            <li className="text-ink-400 text-xs leading-6">
               نعلن عن وظائف بالتعاون مع شركائنا، والتقديم يتم عبر رابط كل فرصة.
             </li>
           </ul>
@@ -66,7 +77,7 @@ export function SiteFooter() {
                 <span>متجر الحركة</span>
               </a>
             </li>
-            <li className="text-xs leading-6 text-ink-400">منتجات الحركة عبر متجر zoonasd.</li>
+            <li className="text-ink-400 text-xs leading-6">منتجات الحركة عبر متجر zoonasd.</li>
           </ul>
         </div>
 

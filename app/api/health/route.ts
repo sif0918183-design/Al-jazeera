@@ -20,6 +20,8 @@ async function checkSchema(): Promise<SchemaState> {
       select 'Page' as name, to_regclass('public."Page"') is not null as present
       union all select 'PageSection', to_regclass('public."PageSection"') is not null
       union all select 'Job', to_regclass('public."Job"') is not null
+      union all select 'BrigadeRegistration', to_regclass('public."BrigadeRegistration"') is not null
+      union all select 'BrigadeDevice', to_regclass('public."BrigadeDevice"') is not null
     `;
 
     const columns = await prisma.$queryRaw<{ name: string }[]>`
@@ -27,7 +29,10 @@ async function checkSchema(): Promise<SchemaState> {
       from information_schema.columns
       where table_schema = 'public'
         and table_name in ('Statement', 'NewsPost', 'Payment')
-        and column_name = 'coverImage'
+        and (
+          column_name = 'coverImage'
+          or (table_name = 'Payment' and column_name = 'purpose')
+        )
     `;
 
     const present = new Set(columns.map((row) => row.name));

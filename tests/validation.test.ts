@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeSudanesePhone } from '@/lib/phone';
-import { cardPaymentRequestSchema, contactSchema, loginSchema, paymentRequestSchema, registerSchema, volunteerSchema } from '@/lib/validation';
+import { cardPaymentRequestSchema, contactSchema, loginSchema, paymentRequestSchema, registerSchema, twoFactorTokenSchema, volunteerSchema } from '@/lib/validation';
 
 const validRegistration = {
   fullName: 'محمد أحمد علي',
@@ -62,8 +62,10 @@ describe('login schema', () => {
     expect(loginSchema.safeParse({ email: 'a@b.co', password: 'x', token: '' }).success).toBe(true);
   });
 
-  it('rejects malformed second factors', () => {
-    expect(loginSchema.safeParse({ email: 'a@b.co', password: 'x', token: '12ab' }).success).toBe(false);
+  it('validates the second factor format separately from the login payload', () => {
+    expect(twoFactorTokenSchema.safeParse('123456').success).toBe(true);
+    expect(twoFactorTokenSchema.safeParse('12ab').success).toBe(false);
+    expect(twoFactorTokenSchema.safeParse('12345').success).toBe(false);
   });
 });
 

@@ -3,7 +3,7 @@ import { env, flags } from './env';
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 
-export type RateLimitResult = { ok: boolean; remaining: number; resetAt: number };
+export type RateLimitResult = { ok: boolean; remaining: number; resetAt: number; reason?: 'limited' | 'unavailable' };
 
 function memoryLimit(key: string, limit: number, windowSeconds: number): RateLimitResult {
   const now = Date.now();
@@ -19,7 +19,13 @@ function memoryLimit(key: string, limit: number, windowSeconds: number): RateLim
       if (value.resetAt <= now) buckets.delete(bucketKey);
     }
   }
-  return { ok: bucket.count <= limit, remaining: Math.max(0, limit - bucket.count), resetAt: bucket.resetAt };
+  const over = bucket.count > limit;
+  return {
+    ok: !over,
+    remaining: Math.max(0, limit - bucket.count),
+    resetAt: bucket.resetAt,
+    reason: over ? 'limited' : undefined,
+  };
 }
 
 async function redisLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult | null> {
@@ -55,7 +61,7 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
   // Per-instance memory is not a security boundary on serverless production.
   // Fail closed until the shared Redis limiter is configured and reachable.
   if (process.env.NODE_ENV === 'production') {
-    return { ok: false, remaining: 0, resetAt: Date.now() + windowSeconds * 1000 };
+    return { ok: false, remaining: 0, resetAt: Date.now() + windowSeconds * 1000, reason: 'unavailable' };
   }
 
   return memoryLimit(key, limit, windowSeconds);

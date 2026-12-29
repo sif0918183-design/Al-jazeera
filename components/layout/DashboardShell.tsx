@@ -93,7 +93,7 @@ export function DashboardShell({
       </header>
 
       <div className="container-page grid gap-6 py-6 lg:grid-cols-[230px_1fr] lg:py-8">
-        <nav aria-label="تنقل لوحة العضو" className="lg:sticky lg:top-6 lg:self-start">
+        <nav aria-label="تنقل لوحة العضو" className="min-w-0 lg:sticky lg:top-6 lg:self-start">
           <ul className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
             {items.map((item) => {
               const active = pathname === item.href;

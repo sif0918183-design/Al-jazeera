@@ -13,17 +13,27 @@ import { signIn, signOut } from '@/lib/auth';
 import { getCurrentUser } from '@/lib/session';
 import { recordAudit, requestMeta } from '@/lib/audit';
 import { rateLimit } from '@/lib/rate-limit';
-import { consumeEmailToken, issueEmailToken, issueEmailVerificationToken, verifyEmailCode } from '@/server/services/auth-tokens';
+import { consumeEmailToken, issueEmailToken, issueEmailVerificationToken, verifyEmailToken } from '@/server/services/auth-tokens';
 import { nextMembershipNumber } from '@/server/services/membership';
 import { sendPasswordResetEmail, sendVerificationEmail } from '@/server/services/email';
-import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '@/lib/validation';
+import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema, twoFactorTokenSchema } from '@/lib/validation';
 import { ui } from '@/lib/i18n/ar';
 import { decryptString, encryptString } from '@/lib/crypto';
 import { safeRedirectPath } from '@/lib/safe-redirect';
-import { isEmailVerifiedAccount, isRetryOfPendingRegistration } from '@/server/services/registration';
+import {
+  isEmailVerifiedAccount,
+  isRetryOfPendingRegistration,
+  loginBlockReason,
+  requiresSecondFactor,
+} from '@/server/services/registration';
+import { recordFailedLogin, verifyDummyPassword } from '@/server/services/login';
 import type { ActionState } from './types';
 
 const ARGON_OPTIONS = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
+
+function rateLimitMessage(result: { reason?: 'limited' | 'unavailable' }): string {
+  return result.reason === 'unavailable' ? ui.errors.rateLimitUnavailable : ui.errors.rateLimited;
+}
 
 authenticator.options = { window: 1 };
 
@@ -32,7 +42,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
 
   const meta = requestMeta(await headers());
   const limit = await rateLimit(`register:${meta.ip ?? 'unknown'}`, 5, 3600);
-  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+  if (!limit.ok) return { ok: false, message: rateLimitMessage(limit) };
 
   const interests = formData.getAll('interests').filter((value): value is string => typeof value === 'string');
   const parsed = registerSchema.safeParse({
@@ -168,41 +178,98 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     return { ok: false, message: ui.errors.invalidInput, errors: parsed.error.flatten().fieldErrors };
   }
 
+  const email = parsed.data.email.trim().toLowerCase();
   const meta = requestMeta(await headers());
-  const actionLimit = await rateLimit(
-    `login-action:${meta.ip ?? 'unknown'}:${parsed.data.email.trim().toLowerCase()}`,
-    10,
-    300,
-  );
-  if (!actionLimit.ok) return { ok: false, message: ui.errors.rateLimited };
+  const actionLimit = await rateLimit(`login-action:${meta.ip ?? 'unknown'}:${email}`, 10, 300);
+  if (!actionLimit.ok) return { ok: false, message: rateLimitMessage(actionLimit) };
 
-  const member = await prisma.member.findUnique({ where: { email: parsed.data.email.trim().toLowerCase() } });
-  if (member) {
-    if (member.lockedUntil && member.lockedUntil > new Date()) return { ok: false, message: ui.errors.accountLocked };
-    if (!isEmailVerifiedAccount(member.accountStatus, member.emailVerified)) {
-      if (member.accountStatus === 'PENDING_EMAIL_VERIFICATION' || !member.emailVerified) {
-        return { ok: false, message: 'بريدك الإلكتروني غير مؤكد. استخدم خيار «لم يصلك رابط التحقق؟» أسفل نموذج الدخول لإرسال رابط جديد.' };
-      }
-      return { ok: false, message: ui.errors.accountSuspended };
+  const member = await prisma.member.findUnique({ where: { email } });
+  if (!member) {
+    await verifyDummyPassword(parsed.data.password);
+    return { ok: false, message: ui.errors.invalidCredentials };
+  }
+
+  const block = loginBlockReason(member);
+  if (block === 'locked') return { ok: false, message: ui.errors.accountLocked };
+  if (block === 'suspended') return { ok: false, message: ui.errors.accountSuspended };
+  if (block === 'unverified') {
+    const passwordValid = await verify(member.passwordHash, parsed.data.password).catch(() => false);
+    if (!passwordValid) {
+      await recordFailedLogin(member.id);
+      return { ok: false, message: ui.errors.invalidCredentials };
     }
-    if (member.role !== 'MEMBER' && member.twoFactorEnabled && !parsed.data.token) {
-      return { ok: false, message: ui.errors.twoFactorRequired, errors: { token: ['رمز التحقق مطلوب'] } };
+    return {
+      ok: false,
+      message: ui.auth.unverifiedEmail,
+      errors: { email: ['البريد الإلكتروني غير مؤكد'] },
+    };
+  }
+
+  const secondFactorRequired = requiresSecondFactor(member);
+  if (secondFactorRequired) {
+    if (!member.twoFactorSecret) {
+      return { ok: false, message: ui.errors.twoFactorUnavailable };
+    }
+    const passwordValid = await verify(member.passwordHash, parsed.data.password).catch(() => false);
+    if (!passwordValid) {
+      await recordFailedLogin(member.id);
+      return { ok: false, message: ui.errors.invalidCredentials, requiresTwoFactor: true };
+    }
+    if (!parsed.data.token) {
+      return {
+        ok: false,
+        message: ui.auth.twoFactorPrompt,
+        requiresTwoFactor: true,
+        secondFactorPrompt: true,
+      };
+    }
+    const tokenCheck = twoFactorTokenSchema.safeParse(parsed.data.token);
+    if (!tokenCheck.success) {
+      return {
+        ok: false,
+        message: ui.errors.twoFactorInvalid,
+        errors: { token: [tokenCheck.error.issues[0]?.message ?? 'رمز التحقق يجب أن يكون 6 أرقام'] },
+        requiresTwoFactor: true,
+      };
     }
   }
 
+  const destination = safeRedirectPath(formData.get('next'));
+  let callbackUrl: string | undefined;
   try {
-    await signIn('credentials', {
-      email: parsed.data.email.trim().toLowerCase(),
+    callbackUrl = await signIn('credentials', {
+      email,
       password: parsed.data.password,
       token: parsed.data.token ?? '',
       redirect: false,
+      redirectTo: destination,
     });
   } catch (error) {
-    if (error instanceof AuthError) return { ok: false, message: ui.errors.invalidCredentials };
+    if (error instanceof AuthError) {
+      return {
+        ok: false,
+        message: secondFactorRequired ? ui.errors.twoFactorInvalid : ui.errors.invalidCredentials,
+        requiresTwoFactor: secondFactorRequired || undefined,
+      };
+    }
     throw error;
   }
 
-  redirect(safeRedirectPath(formData.get('next')));
+  if (typeof callbackUrl === 'string') {
+    const result = new URL(callbackUrl, 'http://localhost');
+    const failed =
+      (result.pathname === '/login' && result.searchParams.has('error')) ||
+      result.pathname.startsWith('/api/auth/callback/');
+    if (failed) {
+      return {
+        ok: false,
+        message: secondFactorRequired ? ui.errors.twoFactorInvalid : ui.errors.invalidCredentials,
+        requiresTwoFactor: secondFactorRequired || undefined,
+      };
+    }
+  }
+
+  redirect(destination);
 }
 
 export async function logoutAction(): Promise<void> {
@@ -218,7 +285,7 @@ export async function requestPasswordResetAction(_prev: ActionState, formData: F
 
   const meta = requestMeta(await headers());
   const limit = await rateLimit(`reset:${meta.ip ?? 'unknown'}`, 5, 3600);
-  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+  if (!limit.ok) return { ok: false, message: rateLimitMessage(limit) };
 
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
   if (member) {
@@ -243,10 +310,16 @@ export async function resetPasswordAction(_prev: ActionState, formData: FormData
   if (!memberId) return { ok: false, message: 'رابط إعادة التعيين غير صالح أو منتهي.' };
 
   const passwordHash = await hash(parsed.data.password, ARGON_OPTIONS);
-  await prisma.member.update({
-    where: { id: memberId },
-    data: { passwordHash, failedLogins: 0, lockedUntil: null },
-  });
+  await prisma.$transaction([
+    prisma.member.update({
+      where: { id: memberId },
+      data: { passwordHash, failedLogins: 0, lockedUntil: null },
+    }),
+    prisma.emailToken.updateMany({
+      where: { memberId, type: 'PASSWORD_RESET', usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+  ]);
   await recordAudit({
     actorId: memberId,
     actorRole: 'MEMBER',
@@ -256,21 +329,40 @@ export async function resetPasswordAction(_prev: ActionState, formData: FormData
     details: {},
   });
 
-  return { ok: true, message: 'تم تعيين كلمة المرور. يمكنك تسجيل الدخول الآن.' };
+  const member = await prisma.member.findUnique({
+    where: { id: memberId },
+    select: { accountStatus: true, emailVerified: true },
+  });
+  const verified = member ? isEmailVerifiedAccount(member.accountStatus, member.emailVerified) : false;
+
+  return {
+    ok: true,
+    message: verified
+      ? 'تم تعيين كلمة المرور. يمكنك تسجيل الدخول الآن.'
+      : 'تم تعيين كلمة المرور. أكّد بريدك الإلكتروني أولاً ثم سجّل الدخول.',
+  };
 }
 
 export async function enableTwoFactorAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: ui.errors.unauthorized };
   const limit = await rateLimit(`enable-2fa:${user.id}`, 5, 300);
-  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+  if (!limit.ok) return { ok: false, message: rateLimitMessage(limit) };
 
   const secret = String(formData.get('secret') ?? '');
   const code = String(formData.get('code') ?? '').trim();
   if (!secret || !/^\d{6}$/.test(code)) return { ok: false, message: 'أدخل رمزاً صحيحاً من 6 أرقام.' };
   if (!authenticator.check(code, secret)) return { ok: false, message: ui.errors.twoFactorInvalid };
 
-  await prisma.member.update({ where: { id: user.id }, data: { twoFactorSecret: encryptString(secret), twoFactorEnabled: true } });
+  try {
+    await prisma.member.update({
+      where: { id: user.id },
+      data: { twoFactorSecret: encryptString(secret), twoFactorEnabled: true },
+    });
+  } catch (error) {
+    console.error('[auth] enabling two-factor failed', error);
+    return { ok: false, message: 'تعذّر تفعيل المصادقة الثنائية حالياً. تأكد من تهيئة مفتاح التشفير على الخادم.' };
+  }
   await recordAudit({
     actorId: user.id,
     actorRole: user.role,
@@ -280,14 +372,14 @@ export async function enableTwoFactorAction(_prev: ActionState, formData: FormDa
     details: {},
   });
   revalidatePath('/dashboard/security');
-  return { ok: true, message: 'تم تفعيل المصادقة الثنائية. أعد تسجيل الدخول لتطبيقها على جلستك.' };
+  redirect('/login?next=%2Fdashboard%2Fsecurity&twoFactor=enabled');
 }
 
 export async function disableTwoFactorAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: ui.errors.unauthorized };
   const limit = await rateLimit(`disable-2fa:${user.id}`, 5, 300);
-  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+  if (!limit.ok) return { ok: false, message: rateLimitMessage(limit) };
 
   const password = String(formData.get('password') ?? '');
   const code = String(formData.get('code') ?? '').trim();
@@ -304,7 +396,14 @@ export async function disableTwoFactorAction(_prev: ActionState, formData: FormD
   }
 
   const passwordValid = await verify(member.passwordHash, password).catch(() => false);
-  if (!passwordValid || !authenticator.check(code, decryptString(member.twoFactorSecret))) {
+  let storedSecret: string;
+  try {
+    storedSecret = decryptString(member.twoFactorSecret);
+  } catch (error) {
+    console.error('[auth] decrypting two-factor secret failed', error);
+    return { ok: false, message: 'تعذّر قراءة إعداد المصادقة الثنائية. تواصل مع إدارة الموقع.' };
+  }
+  if (!passwordValid || !authenticator.check(code, storedSecret)) {
     return { ok: false, message: 'كلمة المرور أو رمز المصادقة غير صحيح.' };
   }
 
@@ -321,27 +420,20 @@ export async function disableTwoFactorAction(_prev: ActionState, formData: FormD
     details: {},
   });
   revalidatePath('/dashboard/security');
-  return { ok: true, message: 'تم تعطيل المصادقة الثنائية. ستحتاج إلى تسجيل الدخول مجدداً.' };
+  redirect('/login?next=%2Fdashboard%2Fsecurity&twoFactor=disabled');
 }
 
-export async function verifyEmailCodeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  if (!flags.database) return { ok: false, message: ui.errors.dbUnavailable };
-  const email = String(formData.get('email') ?? '').trim().toLowerCase();
-  const code = String(formData.get('code') ?? '').trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !/^\d{6}$/.test(code)) {
-    return { ok: false, message: 'أدخل البريد الإلكتروني والرمز المكوّن من 6 أرقام.' };
+export async function confirmEmailAction(formData: FormData): Promise<void> {
+  if (!flags.database) redirect('/verify-email?invalid=1');
+  const token = String(formData.get('token') ?? '');
+  let memberId: string | null = null;
+  try {
+    memberId = token ? await verifyEmailToken(token) : null;
+  } catch (error) {
+    console.error('[auth] email confirmation failed', error);
+    redirect('/verify-email?error=1');
   }
-
-  const meta = requestMeta(await headers());
-  const ipLimit = await rateLimit('verify-code-ip:' + (meta.ip ?? 'unknown'), 20, 600);
-  const emailLimit = await rateLimit('verify-code-email:' + email, 10, 600);
-  if (!ipLimit.ok || !emailLimit.ok) return { ok: false, message: ui.errors.rateLimited };
-
-  const memberId = await verifyEmailCode(email, code);
-  if (!memberId) {
-    return { ok: false, message: 'رمز التحقق غير صحيح أو منتهي الصلاحية. تحقق من الرمز أو اطلب رمزاً جديداً.' };
-  }
-  redirect('/verify-email?verified=1');
+  redirect(memberId ? '/verify-email?verified=1' : '/verify-email?invalid=1');
 }
 
 export async function resendVerificationAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -352,7 +444,7 @@ export async function resendVerificationAction(_prev: ActionState, formData: For
   }
   const meta = requestMeta(await headers());
   const limit = await rateLimit(`verify-resend:${meta.ip ?? 'unknown'}`, 5, 3600);
-  if (!limit.ok) return { ok: false, message: ui.errors.rateLimited };
+  if (!limit.ok) return { ok: false, message: rateLimitMessage(limit) };
 
   const member = await prisma.member.findUnique({ where: { email: parsed.data.email } });
   if (member && (member.accountStatus === 'PENDING_EMAIL_VERIFICATION' || (member.accountStatus === 'ACTIVE' && !member.emailVerified))) {
