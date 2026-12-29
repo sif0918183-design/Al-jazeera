@@ -42,6 +42,14 @@ export function SettingsForm({ settings }: { settings: Record<string, string> })
             required
           />
         </Field>
+        <Field label="رسالة الدعم أسفل بيانات الحساب" htmlFor="supportMessage" required error={state?.errors?.supportMessage}>
+          <Textarea
+            id="supportMessage"
+            name="supportMessage"
+            defaultValue={settings['support.bankMessage'] ?? 'للدعم المالي المرتبط بعضوية، ارفع إشعار التحويل من لوحة العضو ليتم اعتماده من المسؤول المالي.'}
+            required
+          />
+        </Field>
         <Field label="بريد التواصل" htmlFor="contactEmail" required error={state?.errors?.contactEmail}>
           <Input
             id="contactEmail"
