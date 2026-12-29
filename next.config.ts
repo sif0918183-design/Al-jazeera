@@ -25,6 +25,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Bind client navigation and Server Action requests to this Vercel deployment.
+  ...(process.env.VERCEL_DEPLOYMENT_ID ? { deploymentId: process.env.VERCEL_DEPLOYMENT_ID } : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   outputFileTracingIncludes: {
