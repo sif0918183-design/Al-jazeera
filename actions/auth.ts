@@ -13,7 +13,7 @@ import { signIn, signOut } from '@/lib/auth';
 import { getCurrentUser } from '@/lib/session';
 import { recordAudit, requestMeta } from '@/lib/audit';
 import { rateLimit } from '@/lib/rate-limit';
-import { consumeEmailToken, issueEmailToken, issueEmailVerificationCode, issueEmailVerificationToken, verifyEmailCode } from '@/server/services/auth-tokens';
+import { consumeEmailToken, issueEmailToken, issueEmailVerificationToken, verifyEmailCode } from '@/server/services/auth-tokens';
 import { nextMembershipNumber } from '@/server/services/membership';
 import { sendPasswordResetEmail, sendVerificationEmail } from '@/server/services/email';
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '@/lib/validation';
