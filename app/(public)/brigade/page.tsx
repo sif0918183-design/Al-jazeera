@@ -32,13 +32,13 @@ export default async function BrigadePage() {
 
         <div className="container-page relative py-12 sm:py-16">
           <div className="mx-<secret-hidden> flex max-w-3xl flex-col items-center text-center">
-            <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-ink-900 ring-1 ring-accent-400/50">
+            <div className="relative flex h-44 w-44 items-center justify-center rounded-full bg-ink-900 ring-1 ring-accent-400/50">
               <Image
-                src="/brand/logo.png"
+                src="/brand/brigade-logo.png"
                 alt="شعار لواء خالد بن الوليد"
-                width={112}
-                height={112}
-                className="h-24 w-24 rounded-full object-cover"
+                width={160}
+                height={160}
+                className="h-40 w-40 rounded-full object-cover"
                 priority
               />
             </div>
