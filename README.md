@@ -57,7 +57,7 @@ npm run dev                    # http://localhost:3000
 | `AUTH_SECRET` | نعم | سرّ الجلسات — `openssl rand -base64 32` |
 | `AUTH_URL` | نعم | عنوان الموقع كما يراه المتصفح |
 | `APP_URL` | نعم | العنوان العام المستخدم في روابط التحقق وQR والبريد |
-| `FILE_ENCRYPTION_KEY` | نعم في الإنتاج | 32 بايت hex أو base64 — `openssl rand -hex 32`. **الرفع يفشل مغلقاً إن غاب** |
+| `FILE_ENCRYPTION_KEY` | نعم في الإنتاج | 32 بايت hex أو base64، أو عبارة مرور لا تقل عن 32 حرفاً (تُشتق بـ SHA-256). المفضّل `openssl rand -hex 32`. **الرفع يفشل مغلقاً إن غاب** |
 | `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_REGION` / `S3_ENDPOINT` | نعم في الإنتاج | حاوية **خاصة** على Cloudflare R2 (أو أي خدمة متوافقة مع S3). القيم لا تُحفظ في المستودع إطلاقاً. بدونها يُستخدم تخزين محلي على القرص — غير صالح على Vercel |
 | `IMAGEKIT_URL_ENDPOINT` / `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` | نعم لإدارة المحتوى بالصور | صور الأخبار والبيانات وأقسام الصفحات وفرص العمل. الرابط العام `https://ik.imagekit.io/ns1fb5uyd` افتراضي؛ المفتاح الخاص يُستخدم على الخادم فقط لرفع الصور |
 | `RESEND_API_KEY` / `EMAIL_FROM` | مستحسن | إرسال رسائل التحقق والإشعارات؛ يجب أن يكون نطاق المرسل موثقاً لدى Resend |

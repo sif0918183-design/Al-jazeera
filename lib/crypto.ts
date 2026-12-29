@@ -4,10 +4,14 @@ import { env } from './env';
 const ENC_PREFIX = Buffer.from('TJENC1');
 
 function encryptionKey(): Buffer | null {
-  if (!env.fileEncryptionKey) return null;
-  const raw = env.fileEncryptionKey;
-  const buffer = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64');
-  return buffer.length === 32 ? buffer : null;
+  const raw = env.fileEncryptionKey.trim();
+  if (!raw) return null;
+  if (/^[0-9a-f]{64}$/i.test(raw)) return Buffer.from(raw, 'hex');
+  const decoded = Buffer.from(raw, 'base64');
+  if (decoded.length === 32) return decoded;
+  if (raw.length < 32) return null;
+  // Accept a long passphrase without silently using a short base64 decode.
+  return crypto.createHash('sha256').update(raw, 'utf8').digest();
 }
 
 /** Fails closed: storing a sensitive document unencrypted is never acceptable. */

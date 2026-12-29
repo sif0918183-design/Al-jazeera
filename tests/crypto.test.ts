@@ -56,6 +56,28 @@ describe('crypto', () => {
     await loadCrypto({ FILE_ENCRYPTION_KEY: KEY_HEX });
   });
 
+  it('derives a key from a long passphrase', async () => {
+    const passphrase = 'a'.repeat(34);
+    const withPassphrase = await loadCrypto({ FILE_ENCRYPTION_KEY: passphrase });
+    const encrypted = withPassphrase.encryptString('passphrase-secret');
+    expect(withPassphrase.decryptString(encrypted)).toBe('passphrase-secret');
+    await loadCrypto({ FILE_ENCRYPTION_KEY: KEY_HEX });
+  });
+
+  it('keeps accepting a 32-byte base64 key', async () => {
+    const base64Key = Buffer.alloc(32, 7).toString('base64');
+    const withBase64 = await loadCrypto({ FILE_ENCRYPTION_KEY: base64Key });
+    const encrypted = withBase64.encryptString('base64-secret');
+    expect(withBase64.decryptString(encrypted)).toBe('base64-secret');
+    await loadCrypto({ FILE_ENCRYPTION_KEY: KEY_HEX });
+  });
+
+  it('still rejects a short passphrase', async () => {
+    const withShortKey = await loadCrypto({ FILE_ENCRYPTION_KEY: 'too-short' });
+    expect(() => withShortKey.encryptString('x')).toThrow('FILE_ENCRYPTION_UNAVAILABLE');
+    await loadCrypto({ FILE_ENCRYPTION_KEY: KEY_HEX });
+  });
+
   it('rejects tampered ciphertext', () => {
     const stored = cryptoModule.encryptBuffer(Buffer.from('payload'));
     stored.writeUInt8(stored[stored.length - 1]! ^ 0xff, stored.length - 1);
