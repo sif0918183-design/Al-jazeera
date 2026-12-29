@@ -3,6 +3,7 @@ import type { Role } from '@prisma/client';
 export const PERMISSIONS = [
   'members:read',
   'members:manage',
+  'brigade:read',
   'payments:review',
   'identity:review',
   'cards:manage',
@@ -18,7 +19,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 const MATRIX: Record<Role, readonly Permission[]> = {
   MEMBER: [],
-  MEMBERSHIP_ADMIN: ['members:read', 'identity:review', 'cards:manage'],
+  MEMBERSHIP_ADMIN: ['members:read', 'brigade:read', 'identity:review', 'cards:manage'],
   FINANCE_ADMIN: ['members:read', 'payments:review', 'reports:read'],
   CONTENT_EDITOR: ['content:manage'],
   VOLUNTEER_ADMIN: ['volunteers:review'],

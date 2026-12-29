@@ -23,11 +23,20 @@ export function SiteHeader() {
       <div className="container-page flex h-[var(--header-height)] items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3" aria-label={site.name}>
           <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-ink-900 ring-1 ring-accent-400/40">
-            <Image src="/brand/logo-mark-light.png" alt="" width={34} height={34} className="h-8 w-8 object-contain" priority />
+            <Image
+              src="/brand/logo-mark-light.png"
+              alt=""
+              width={34}
+              height={34}
+              className="h-8 w-8 object-contain"
+              priority
+            />
           </span>
           <span className="leading-tight">
-            <span className="block font-heading text-[15px] font-extrabold text-ink sm:text-base">{site.shortName}</span>
-            <span className="hidden text-[11px] text-ink-500 sm:block">{site.tagline}</span>
+            <span className="block max-w-[15rem] font-heading text-[13px] font-extrabold leading-tight text-ink sm:max-w-none sm:text-sm">
+              {site.shortName}
+            </span>
+            <span className="block text-[10px] text-ink-500 sm:text-[11px]">{site.region}</span>
           </span>
         </Link>
 
@@ -40,7 +49,9 @@ export function SiteHeader() {
                 href={item.href}
                 className={cn(
                   'rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
-                  active ? 'bg-primary-50 text-primary-700' : 'text-ink-700 hover:bg-surface-muted hover:text-ink',
+                  active
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-ink-700 hover:bg-surface-muted hover:text-ink',
                 )}
                 aria-current={active ? 'page' : undefined}
               >
@@ -60,7 +71,7 @@ export function SiteHeader() {
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ink-200 text-ink-700 lg:hidden"
+          className="border-ink-200 inline-flex h-10 w-10 items-center justify-center rounded-xl border text-ink-700 lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}

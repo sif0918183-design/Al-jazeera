@@ -65,7 +65,6 @@ export default async function HomePage() {
             </h1>
 
             <p className="mt-5 font-heading text-xl text-accent-300 sm:text-2xl">{site.tagline}</p>
-            <p className="mt-3 font-heading text-base text-ink-300">{site.slogan}</p>
 
             <p className="mt-6 max-w-xl text-sm leading-8 text-ink-300 sm:text-base">
               موقع رسمي للتعريف بالحركة وبرنامجها وبياناتها، ويتيح الانضمام إلكترونياً ومتابعة العضوية والبطاقة
@@ -125,7 +124,6 @@ export default async function HomePage() {
                 />
               </div>
               <p className="mt-6 font-heading text-lg font-bold text-white">{site.tagline}</p>
-              <p className="mt-1 text-sm text-ink-300">{site.slogan}</p>
             </div>
           </div>
         </div>

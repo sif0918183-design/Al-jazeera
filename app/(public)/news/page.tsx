@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 
 export const metadata: Metadata = {
   title: 'الأخبار',
-  description: 'أخبار حركة تحرير الجزيرة – السودان وأنشطتها وفعالياتها.',
+  description: 'أخبار حركة التحرير وحماية السيادة – ولاية الجزيرة وأنشطتها وفعالياتها.',
 };
 
 export const revalidate = 120;

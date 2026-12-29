@@ -2,7 +2,7 @@
   "name": "tahrir-aljazira",
   "version": "0.1.0",
   "private": true,
-  "description": "الموقع الرسمي لحركة تحرير الجزيرة – السودان",
+  "description": "الموقع الرسمي لحركة التحرير وحماية السيادة – ولاية الجزيرة",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",

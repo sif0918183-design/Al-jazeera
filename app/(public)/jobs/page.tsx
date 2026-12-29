@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'فرص عمل',
-  description: 'فرص عمل متاحة يُعلن عنها بالتعاون مع شركاء حركة تحرير الجزيرة – السودان.',
+  description: 'فرص عمل متاحة يُعلن عنها بالتعاون مع شركاء حركة التحرير وحماية السيادة – ولاية الجزيرة.',
 };
 
 export default async function JobsPage() {

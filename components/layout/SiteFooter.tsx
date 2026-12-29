@@ -19,15 +19,14 @@ export function SiteFooter() {
               />
             </span>
             <div>
-              <p className="font-heading text-lg font-extrabold text-white">{site.name}</p>
-              <p className="text-sm text-accent-300">{site.tagline}</p>
+              <p className="font-heading text-lg font-extrabold text-white">{site.shortName}</p>
+              <p className="text-sm text-accent-300">{site.region}</p>
             </div>
           </div>
           <p className="mt-5 max-w-md text-sm leading-8 text-ink-300">
             موقع رسمي للتعريف بالحركة وبرنامجها وبياناتها، ويتيح الانضمام إلكترونياً ومتابعة العضوية والبطاقة
             الإلكترونية. العضوية الأساسية مجانية، والاشتراكات المدفوعة اختيارية ولا تمنح صلاحيات سياسية.
           </p>
-          <p className="mt-4 font-heading text-sm text-accent-300">{site.slogan}</p>
         </div>
 
         <div>
@@ -74,10 +73,10 @@ export function SiteFooter() {
                 className="flex items-start gap-2 hover:text-accent-300"
               >
                 <ShoppingBag className="mt-0.5 h-4 w-4 text-accent-400" aria-hidden />
-                <span>متجر الحركة</span>
+                <span>متجر زونا</span>
               </a>
             </li>
-            <li className="text-ink-400 text-xs leading-6">منتجات الحركة عبر متجر zoonasd.</li>
+            <li className="text-ink-400 text-xs leading-6">منتجات متجر زونا الالكتروني.</li>
           </ul>
         </div>
 
@@ -90,8 +89,8 @@ export function SiteFooter() {
             </li>
             <li className="flex items-start gap-2">
               <Mail className="mt-0.5 h-4 w-4 text-accent-400" aria-hidden />
-              <a href="mailto:info@tahriraljazira.sd" className="hover:text-accent-300">
-                info@tahriraljazira.sd
+              <a href="mailto:altahreer.sd@gmail.com" className="hover:text-accent-300">
+                altahreer.sd@gmail.com
               </a>
             </li>
             <li>

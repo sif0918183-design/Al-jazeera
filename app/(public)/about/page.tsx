@@ -12,7 +12,7 @@ export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: 'من نحن',
-  description: 'التعريف بحركة تحرير الجزيرة – السودان ورسالتها ورؤيتها وقيادتها.',
+  description: 'التعريف بحركة التحرير وحماية السيادة – ولاية الجزيرة ورسالتها ورؤيتها وقيادتها.',
 };
 
 function ItemList({ items }: { items: AboutItem[] }) {
@@ -38,7 +38,7 @@ export default async function AboutPage() {
       <PageHeader
         eyebrow="التعريف"
         title={page?.title ?? 'من نحن'}
-        description="حركة تحرير الجزيرة – السودان: حركة سياسية وتنظيمية تأسست في أكتوبر 2024م."
+        description="حركة التحرير وحماية السيادة – ولاية الجزيرة: حركة سياسية وتنظيمية تأسست في أكتوبر 2024م."
       />
 
       {heroImage ? (
@@ -125,7 +125,6 @@ export default async function AboutPage() {
                 <h2 className="text-2xl">النداء الختامي</h2>
                 <blockquote className="mt-4 rounded-2xl bg-primary-500 p-6 text-sm leading-8 text-primary-50">
                   <p className="font-heading text-base text-white">{about.closing}</p>
-                  <footer className="mt-4 text-xs text-accent-300">{site.slogan}</footer>
                 </blockquote>
               </section>
             </>
@@ -135,7 +134,13 @@ export default async function AboutPage() {
         <aside className="space-y-5">
           <Panel>
             <div className="mx-auto flex h-40 w-40 items-center justify-center rounded-full bg-ink-900 ring-1 ring-accent-400/40">
-              <Image src="/brand/logo-mark-light.png" alt={`شعار ${site.name}`} width={130} height={130} className="h-28 w-28 object-contain" />
+              <Image
+                src="/brand/logo-mark-light.png"
+                alt={`شعار ${site.name}`}
+                width={130}
+                height={130}
+                className="h-28 w-28 object-contain"
+              />
             </div>
             <div className="mt-6 space-y-3 text-sm">
               <div className="flex items-center justify-between gap-3 border-b border-ink-100 pb-2">
@@ -158,9 +163,9 @@ export default async function AboutPage() {
           </Panel>
 
           <Panel className="bg-primary-50/60">
-            <Badge tone="gold">الشعار النصي</Badge>
-            <p className="mt-3 font-heading text-lg text-primary-800">{site.tagline}</p>
-            <p className="mt-1 text-sm text-primary-700">{site.slogan}</p>
+            <Badge tone="gold">النطاق الجغرافي</Badge>
+            <p className="mt-3 font-heading text-lg text-primary-800">{site.region}</p>
+            <p className="mt-1 text-sm text-primary-700">{site.tagline}</p>
           </Panel>
         </aside>
       </div>

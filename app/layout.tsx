@@ -41,21 +41,21 @@ export const metadata: Metadata = {
     template: `%s | ${site.name}`,
   },
   description:
-    'الموقع الرسمي لحركة تحرير الجزيرة – السودان: التعريف بالحركة وبرنامجها وبياناتها الرسمية، ونظام العضوية الإلكتروني والبطاقة الإلكترونية.',
+    'الموقع الرسمي لحركة التحرير وحماية السيادة – ولاية الجزيرة: التعريف بالحركة وبرنامجها وبياناتها الرسمية، ونظام العضوية الإلكتروني والبطاقة الإلكترونية.',
   applicationName: site.name,
-  keywords: ['حركة تحرير الجزيرة', 'السودان', 'الجزيرة', 'عضوية', 'بيانات رسمية'],
+  keywords: ['حركة التحرير وحماية السيادة', 'السودان', 'الجزيرة', 'عضوية', 'بيانات رسمية'],
   openGraph: {
     type: 'website',
     locale: 'ar_SD',
     siteName: site.name,
     title: `${site.name} — ${site.tagline}`,
-    description: 'الموقع الرسمي لحركة تحرير الجزيرة – السودان.',
+    description: 'الموقع الرسمي لحركة التحرير وحماية السيادة – ولاية الجزيرة.',
     images: [{ url: '/brand/og-image.png', width: 1200, height: 630, alt: site.name }],
   },
   twitter: {
     card: 'summary_large_image',
     title: `${site.name} — ${site.tagline}`,
-    description: 'الموقع الرسمي لحركة تحرير الجزيرة – السودان.',
+    description: 'الموقع الرسمي لحركة التحرير وحماية السيادة – ولاية الجزيرة.',
     images: ['/brand/og-image.png'],
   },
   icons: {

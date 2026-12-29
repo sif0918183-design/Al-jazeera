@@ -213,7 +213,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
     const passwordValid = await verify(member.passwordHash, parsed.data.password).catch(() => false);
     if (!passwordValid) {
       await recordFailedLogin(member.id);
-      return { ok: false, message: ui.errors.invalidCredentials, requiresTwoFactor: true };
+      return { ok: false, message: ui.errors.invalidCredentials };
     }
     if (!parsed.data.token) {
       return {

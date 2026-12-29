@@ -15,7 +15,7 @@ import { ui } from '@/lib/i18n/ar';
 
 export const metadata: Metadata = {
   title: 'التطوع',
-  description: 'التطوع في لجان حركة تحرير الجزيرة – السودان.',
+  description: 'التطوع في لجان حركة التحرير وحماية السيادة – ولاية الجزيرة.',
 };
 
 export const dynamic = 'force-dynamic';

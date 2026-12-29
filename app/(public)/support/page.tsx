@@ -8,7 +8,7 @@ import { ButtonLink } from '@/components/ui/Button';
 
 export const metadata: Metadata = {
   title: 'ادعم الحركة',
-  description: 'طرق دعم حركة تحرير الجزيرة – السودان.',
+  description: 'طرق دعم حركة التحرير وحماية السيادة – ولاية الجزيرة.',
 };
 
 export default async function SupportPage() {

@@ -54,14 +54,21 @@ async function redisLimit(key: string, limit: number, windowSeconds: number): Pr
   }
 }
 
+let warnedAboutMemoryLimiter = false;
+
 export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
   const remote = await redisLimit(key, limit, windowSeconds);
   if (remote) return remote;
 
-  // Per-instance memory is not a security boundary on serverless production.
-  // Fail closed until the shared Redis limiter is configured and reachable.
-  if (process.env.NODE_ENV === 'production') {
+  if (flags.remoteRateLimit) {
+    // Redis is configured but unreachable: fail closed instead of silently
+    // downgrading a shared limit to a per-instance one.
     return { ok: false, remaining: 0, resetAt: Date.now() + windowSeconds * 1000, reason: 'unavailable' };
+  }
+
+  if (process.env.NODE_ENV === 'production' && !warnedAboutMemoryLimiter) {
+    warnedAboutMemoryLimiter = true;
+    console.warn('[rate-limit] RATE_LIMIT_REDIS_URL is not set; using per-instance memory limits.');
   }
 
   return memoryLimit(key, limit, windowSeconds);
