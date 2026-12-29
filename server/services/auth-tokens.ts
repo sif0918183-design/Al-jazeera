@@ -25,6 +25,26 @@ export async function issueEmailToken(
  * Issue a short-lived, six-digit email verification code. Only a hash bound
  * to this member is stored; previous unused verification codes are invalidated.
  */
+export async function issueEmailVerificationToken(memberId: string): Promise<string> {
+  const raw = randomToken(32);
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.emailToken.updateMany({
+      where: { memberId, type: 'EMAIL_VERIFY', usedAt: null },
+      data: { usedAt: now },
+    }),
+    prisma.emailToken.create({
+      data: {
+        memberId,
+        type: 'EMAIL_VERIFY',
+        tokenHash: sha256(Buffer.from(raw)),
+        expiresAt: new Date(now.getTime() + 10 * 60 * 1000),
+      },
+    }),
+  ]);
+  return raw;
+}
+
 export async function issueEmailVerificationCode(memberId: string): Promise<string> {
   const code = String(randomInt(100000, 1000000));
   const tokenHash = 'CODE:' + hmac(memberId + ':' + code, env.authSecret);
