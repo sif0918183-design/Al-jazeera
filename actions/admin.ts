@@ -149,7 +149,14 @@ export async function changeMemberRoleAction(_prev: ActionState, formData: FormD
   const admin = await requirePermission('roles:manage');
   const memberId = String(formData.get('memberId') ?? '');
   const role = String(formData.get('role') ?? '') as Role;
-  const allowed: Role[] = ['MEMBER', 'MEMBERSHIP_ADMIN', 'FINANCE_ADMIN', 'CONTENT_EDITOR', 'VOLUNTEER_ADMIN', 'SUPER_ADMIN'];
+  const allowed: Role[] = [
+    'MEMBER',
+    'MEMBERSHIP_ADMIN',
+    'FINANCE_ADMIN',
+    'CONTENT_EDITOR',
+    'VOLUNTEER_ADMIN',
+    'SUPER_ADMIN',
+  ];
   if (!allowed.includes(role)) return { ok: false, message: ui.errors.invalidInput };
 
   await prisma.member.update({ where: { id: memberId }, data: { role } });
@@ -278,7 +285,6 @@ export async function updateSettingsAction(_prev: ActionState, formData: FormDat
     bankBeneficiary: formData.get('bankBeneficiary'),
     contactEmail: formData.get('contactEmail'),
     tagline: formData.get('tagline'),
-    slogan: formData.get('slogan'),
     cardShowPhoto: formData.get('cardShowPhoto') === 'on',
     identityAutoPurgeDays: formData.get('identityAutoPurgeDays') ?? 0,
   });
@@ -292,7 +298,6 @@ export async function updateSettingsAction(_prev: ActionState, formData: FormDat
     ['bank.beneficiary', parsed.data.bankBeneficiary],
     ['contact.email', parsed.data.contactEmail],
     ['site.tagline', parsed.data.tagline],
-    ['site.slogan', parsed.data.slogan],
     ['card.showPhoto', String(parsed.data.cardShowPhoto)],
     ['identity.autoPurgeDays', String(parsed.data.identityAutoPurgeDays)],
   ];

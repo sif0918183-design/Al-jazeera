@@ -63,10 +63,10 @@ async function main() {
       { input: ogMark, left: 820, top: 150 },
       {
         input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400">
-          <text x="700" y="150" font-family="Cairo" font-size="58" font-weight="700" fill="#F8F6F0" text-anchor="end">حركة تحرير الجزيرة</text>
-          <text x="700" y="215" font-family="Cairo" font-size="40" fill="#C8A24A" text-anchor="end">– السودان</text>
-          <text x="700" y="305" font-family="Cairo" font-size="34" fill="#E4E8E4" text-anchor="end">الجزيرة… أرض وكرامة</text>
-          <text x="700" y="360" font-family="Cairo" font-size="26" fill="#9BA79F" text-anchor="end">الحقوق لا تُمنح… تُنتزع</text>
+          <text x="700" y="135" font-family="Cairo" font-size="44" font-weight="700" fill="#F8F6F0" text-anchor="end">حركة التحرير</text>
+          <text x="700" y="190" font-family="Cairo" font-size="44" font-weight="700" fill="#F8F6F0" text-anchor="end">وحماية السيادة</text>
+          <text x="700" y="250" font-family="Cairo" font-size="34" fill="#C8A24A" text-anchor="end">ولاية الجزيرة</text>
+          <text x="700" y="320" font-family="Cairo" font-size="30" fill="#E4E8E4" text-anchor="end">الجزيرة… أرض وكرامة</text>
         </svg>`),
         left: 60,
         top: 120,

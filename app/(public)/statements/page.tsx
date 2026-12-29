@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 
 export const metadata: Metadata = {
   title: 'البيانات الرسمية',
-  description: 'أرشيف البيانات الرسمية لحركة تحرير الجزيرة – السودان بأرقامها وتواريخها.',
+  description: 'أرشيف البيانات الرسمية لحركة التحرير وحماية السيادة – ولاية الجزيرة بأرقامها وتواريخها.',
 };
 
 export const revalidate = 120;

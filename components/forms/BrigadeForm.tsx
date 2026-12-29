@@ -245,6 +245,7 @@ export function BrigadeForm({
               <CheckCircle2 className="h-6 w-6" aria-hidden />
             </span>
             <div className="min-w-0">
+              <p className="text-sm font-bold text-emerald-700">تم تسجيلك</p>
               <h2 className="text-xl">تم حفظ آخر تسجيل على هذا الجهاز</h2>
               <p className="mt-1 text-sm leading-7 text-ink-500">
                 يمكنك مراجعة آخر بيانات أدخلتها، أو بدء تسجيل جديد. الرقم المرجعي:{' '}

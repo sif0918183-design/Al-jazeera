@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'اتصل بنا',
-  description: 'تواصل مع حركة تحرير الجزيرة – السودان.',
+  description: 'تواصل مع حركة التحرير وحماية السيادة – ولاية الجزيرة.',
 };
 
 export default async function ContactPage() {

@@ -55,7 +55,7 @@ export async function sendVerificationEmail(to: string, name: string, token: str
   const link = `${env.appUrl}/verify-email?token=${encodeURIComponent(token)}`;
   return send({
     to,
-    subject: 'رابط تأكيد بريدك الإلكتروني — حركة تحرير الجزيرة',
+    subject: 'رابط تأكيد بريدك الإلكتروني — حركة التحرير وحماية السيادة',
     html: layout(
       'تأكيد البريد الإلكتروني',
       '<p>مرحباً ' + escapeHtml(name) + '،</p>' +
@@ -72,7 +72,7 @@ export async function sendPasswordResetEmail(to: string, name: string, token: st
   const link = `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}`;
   return send({
     to,
-    subject: 'إعادة تعيين كلمة المرور — حركة تحرير الجزيرة',
+    subject: 'إعادة تعيين كلمة المرور — حركة التحرير وحماية السيادة',
     html: layout(
       'إعادة تعيين كلمة المرور',
       `<p>مرحباً ${escapeHtml(name)}،</p><p>طلبت إعادة تعيين كلمة المرور. اضغط الرابط التالي:</p>
@@ -84,7 +84,7 @@ export async function sendPasswordResetEmail(to: string, name: string, token: st
 }
 
 export async function sendMembershipUpdate(to: string, name: string, title: string, body: string): Promise<boolean> {
-  return send({ to, subject: `${title} — حركة تحرير الجزيرة`, html: layout(title, `<p>مرحباً ${escapeHtml(name)}،</p><p>${escapeHtml(body)}</p>`) });
+  return send({ to, subject: `${title} — حركة التحرير وحماية السيادة`, html: layout(title, `<p>مرحباً ${escapeHtml(name)}،</p><p>${escapeHtml(body)}</p>`) });
 }
 
 export async function sendContactMessage(input: {

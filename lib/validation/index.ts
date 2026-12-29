@@ -207,7 +207,6 @@ export const settingsSchema = z.object({
   bankBeneficiary: z.string().trim().min(2).max(120),
   contactEmail: emailSchema,
   tagline: z.string().trim().min(2).max(120),
-  slogan: z.string().trim().min(2).max(120),
   cardShowPhoto: z.boolean().default(false),
   identityAutoPurgeDays: z.coerce.number().int().min(0).max(3650).default(0),
 });

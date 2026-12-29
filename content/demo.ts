@@ -143,7 +143,7 @@ export const demoPlans = [
 export const demoBank = {
   name: 'بنكك',
   accountNumber: '3214582',
-  beneficiary: 'حركة تحرير الجزيرة – السودان',
+  beneficiary: 'حركة التحرير وحماية السيادة – ولاية الجزيرة',
   currency: 'SDG',
   method: 'تحويل يدوي',
 };

@@ -4,7 +4,7 @@ import { ButtonLink } from '@/components/ui/Button';
 
 export const metadata: Metadata = {
   title: 'العضوية',
-  description: 'الانضمام إلى حركة تحرير الجزيرة ومتابعة العضوية.',
+  description: 'الانضمام إلى حركة التحرير وحماية السيادة ومتابعة العضوية.',
 };
 
 export default function MembershipPage() {
@@ -12,7 +12,7 @@ export default function MembershipPage() {
     <>
       <PageHeader
         eyebrow="العضوية"
-        title="الانضمام إلى حركة تحرير الجزيرة"
+        title="الانضمام إلى حركة التحرير وحماية السيادة"
         description="أنشئ حسابك للانضمام ومتابعة عضويتك والاستفادة من الخدمات المتاحة للأعضاء."
       >
         <ButtonLink href="/register" variant="gold">انضم الآن</ButtonLink>

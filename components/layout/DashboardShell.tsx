@@ -45,20 +45,22 @@ export function DashboardShell({
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-dvh bg-surface">
       <header className="border-b border-ink-100 bg-white">
         <div className="container-page flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-900 ring-1 ring-accent-400/40">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-900 ring-1 ring-accent-400/40">
               <Image src="/brand/logo-mark-light.png" alt="" width={26} height={26} className="h-6 w-6 object-contain" />
             </span>
-            <span className="leading-tight">
-              <span className="block font-heading text-sm font-extrabold text-ink">{site.shortName}</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block max-w-[9.5rem] truncate font-heading text-[12px] font-extrabold text-ink sm:max-w-none sm:text-sm">
+                {site.compactName}
+              </span>
               <span className="text-[10px] text-ink-500">لوحة العضو</span>
             </span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {isAdmin ? (
               <Link
                 href="/admin"
@@ -85,7 +87,7 @@ export function DashboardShell({
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-ink-500 hover:bg-surface-muted hover:text-red-700"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
-                خروج
+                <span className="hidden sm:inline">خروج</span>
               </button>
             </form>
           </div>
@@ -94,7 +96,7 @@ export function DashboardShell({
 
       <div className="container-page grid gap-6 py-6 lg:grid-cols-[230px_1fr] lg:py-8">
         <nav aria-label="تنقل لوحة العضو" className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-          <ul className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+          <ul className="grid grid-cols-2 gap-1.5 pb-2 lg:flex lg:flex-col lg:gap-2 lg:overflow-visible lg:pb-0">
             {items.map((item) => {
               const active = pathname === item.href;
               return (
@@ -102,7 +104,7 @@ export function DashboardShell({
                   <Link
                     href={item.href}
                     className={cn(
-                      'flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors',
+                      'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors',
                       active ? 'bg-primary-500 text-white shadow-soft' : 'text-ink-700 hover:bg-white',
                     )}
                     aria-current={active ? 'page' : undefined}

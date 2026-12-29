@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'حركة تحرير الجزيرة – السودان',
-    short_name: 'تحرير الجزيرة',
-    description: 'الموقع الرسمي لحركة تحرير الجزيرة – السودان',
+    name: 'حركة التحرير وحماية السيادة – ولاية الجزيرة',
+    short_name: 'حركة التحرير وحماية السيادة',
+    description: 'الموقع الرسمي لحركة التحرير وحماية السيادة – ولاية الجزيرة',
     start_url: '/',
     display: 'standalone',
     background_color: '#F8F6F0',

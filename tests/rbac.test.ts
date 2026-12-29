@@ -12,6 +12,8 @@ describe('rbac', () => {
     expect(can('FINANCE_ADMIN', 'identity:review')).toBe(false);
     expect(can('MEMBERSHIP_ADMIN', 'identity:review')).toBe(true);
     expect(can('MEMBERSHIP_ADMIN', 'payments:review')).toBe(false);
+    expect(can('MEMBERSHIP_ADMIN', 'brigade:read')).toBe(true);
+    expect(can('FINANCE_ADMIN', 'brigade:read')).toBe(false);
   });
 
   it('grants super admin every permission', () => {

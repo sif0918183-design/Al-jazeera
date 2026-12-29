@@ -68,12 +68,11 @@ const plans: {
 const settings: Record<string, string> = {
   'bank.name': 'بنك فيصل الإسلامي — فرع ودمدني',
   'bank.accountNumber': '3214582',
-  'bank.beneficiary': 'حركة تحرير الجزيرة – السودان',
+  'bank.beneficiary': 'حركة التحرير وحماية السيادة – ولاية الجزيرة',
   'bank.currency': 'SDG',
   'bank.method': 'تحويل يدوي',
   'contact.email': 'altahreer.sd@gmail.com',
   'site.tagline': 'الجزيرة… أرض وكرامة',
-  'site.slogan': 'الحقوق لا تُمنح… تُنتزع',
   'card.showPhoto': 'false',
   'identity.autoPurgeDays': '0',
 };
@@ -146,7 +145,8 @@ async function main() {
         },
         {
           title: 'فرصة عمل سائقين',
-          summary: 'لكل من يملك مركبة: ركشة، سيارة صالون، شريحة، بوكس دبل كاب، في أي مكان في السودان في الولايات الآمنة.',
+          summary:
+            'لكل من يملك مركبة: ركشة، سيارة صالون، شريحة، بوكس دبل كاب، في أي مكان في السودان في الولايات الآمنة.',
           url: 'https://tracka.zoonasd.com',
           sortOrder: 2,
         },
@@ -162,7 +162,10 @@ async function main() {
       select: { id: true },
     });
     if (!existingAdmin) {
-      const emailOwner = await prisma.member.findUnique({ where: { email: adminEmail }, select: { id: true } });
+      const emailOwner = await prisma.member.findUnique({
+        where: { email: adminEmail },
+        select: { id: true },
+      });
       if (emailOwner) throw new Error('Configured administrator email already belongs to a member.');
       await upsertMember({
         email: adminEmail,
@@ -188,7 +191,7 @@ async function main() {
       membershipNo: 'TJ-2026-000002',
       phone: '+249900000002',
     });
-  
+
     await prisma.payment.upsert({
       where: { receiptHash: 'seed-demo-receipt' },
       create: {
@@ -202,14 +205,18 @@ async function main() {
         referenceNo: 'SEED-0001',
         receiptKey: 'seed/demo-receipt.png',
         receiptHash: 'seed-demo-receipt',
-        bankSnapshot: { name: 'بنك فيصل الإسلامي', accountNumber: '3214582', beneficiary: 'حركة تحرير الجزيرة' },
+        bankSnapshot: {
+          name: 'بنك فيصل الإسلامي',
+          accountNumber: '3214582',
+          beneficiary: 'حركة التحرير وحماية السيادة',
+        },
         status: 'APPROVED',
         reviewedAt: new Date(),
         memberNote: 'طلب تجريبي',
       },
       update: { status: 'APPROVED' },
     });
-  
+
     await prisma.identityVerification.upsert({
       where: { memberId: demo.id },
       create: {
@@ -222,7 +229,7 @@ async function main() {
       },
       update: { status: 'APPROVED' },
     });
-  
+
     await prisma.membershipCard.upsert({
       where: { memberId: demo.id },
       create: {
@@ -235,21 +242,27 @@ async function main() {
       },
       update: { status: 'ACTIVE' },
     });
-  
+
     const existingNotifications = await prisma.notification.count({ where: { memberId: demo.id } });
     if (existingNotifications === 0) {
       await prisma.notification.createMany({
         data: [
-          { memberId: demo.id, title: 'تم اعتماد دفعتك', body: 'تم اعتماد دفعة فئة العضو المنظم وتحديث عضويتك.' },
-          { memberId: demo.id, title: 'تم إصدار بطاقتك', body: 'بطاقتك الإلكترونية جاهزة للتحميل من لوحة العضو.' },
+          {
+            memberId: demo.id,
+            title: 'تم اعتماد دفعتك',
+            body: 'تم اعتماد دفعة فئة العضو المنظم وتحديث عضويتك.',
+          },
+          {
+            memberId: demo.id,
+            title: 'تم إصدار بطاقتك',
+            body: 'بطاقتك الإلكترونية جاهزة للتحميل من لوحة العضو.',
+          },
         ],
       });
     }
-  
   }
 
   await syncMembershipCounter(prisma);
-
 
   if (skipped.length > 0) {
     console.warn('\n⚠️  قاعدة البيانات ناقصة الترحيلات، تخطّى الـ seed الخطوات التالية:');

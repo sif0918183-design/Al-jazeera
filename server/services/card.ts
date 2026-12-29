@@ -101,8 +101,8 @@ async function frontSvg(input: CardRenderInput): Promise<string> {
   <rect x="24" y="24" width="${CARD_WIDTH - 48}" height="4" rx="2" fill="url(#gold)"/>
 
   <image href="${logo}" x="${CARD_WIDTH - 64 - 104}" y="52" width="104" height="104" opacity="0.95"/>
-  <text x="${CARD_WIDTH - 64 - 124}" y="104" font-family="Cairo" font-size="30" font-weight="700" fill="#F8F6F0" text-anchor="end">حركة تحرير الجزيرة – السودان</text>
-  <text x="${CARD_WIDTH - 64 - 124}" y="140" font-family="Cairo" font-size="19" fill="#C8A24A" text-anchor="end">الجزيرة… أرض وكرامة</text>
+  <text x="${CARD_WIDTH - 64 - 124}" y="104" font-family="Cairo" font-size="28" font-weight="700" fill="#F8F6F0" text-anchor="end">حركة التحرير وحماية السيادة</text>
+  <text x="${CARD_WIDTH - 64 - 124}" y="140" font-family="Cairo" font-size="18" fill="#C8A24A" text-anchor="end">ولاية الجزيرة</text>
 
   <text x="${CARD_WIDTH - 64}" y="256" font-family="Cairo" font-size="46" font-weight="700" fill="#FFFFFF" text-anchor="end">${name}</text>
   <text x="${CARD_WIDTH - 64}" y="296" font-family="Cairo" font-size="24" fill="#C8A24A" text-anchor="end">${tierLabel}</text>
@@ -141,7 +141,7 @@ async function backSvg(input: CardRenderInput): Promise<string> {
 
   <image href="${logo}" x="${CARD_WIDTH - 64 - 84}" y="52" width="84" height="84" opacity="0.9"/>
   <text x="${CARD_WIDTH - 168}" y="86" font-family="Cairo" font-size="26" font-weight="700" fill="#0B0F0D" text-anchor="end">شروط استخدام البطاقة</text>
-  <text x="${CARD_WIDTH - 168}" y="116" font-family="Cairo" font-size="16" fill="#4A5750" text-anchor="end">حركة تحرير الجزيرة – السودان</text>
+  <text x="${CARD_WIDTH - 168}" y="116" font-family="Cairo" font-size="16" fill="#4A5750" text-anchor="end">حركة التحرير وحماية السيادة — ولاية الجزيرة</text>
 
   ${lines
     .map(

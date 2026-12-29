@@ -9,7 +9,7 @@ export const revalidate = 120;
 
 export const metadata: Metadata = {
   title: 'البرنامج السياسي',
-  description: 'مبادئ حركة تحرير الجزيرة واستراتيجيتها والتزاماتها وأولوياتها.',
+  description: 'مبادئ حركة التحرير وحماية السيادة واستراتيجيتها والتزاماتها وأولوياتها.',
 };
 
 export default async function ProgramPage() {

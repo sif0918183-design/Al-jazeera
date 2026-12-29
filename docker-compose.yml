@@ -30,7 +30,7 @@ services:
       AUTH_URL: ${AUTH_URL:-http://localhost:3000}
       APP_URL: ${APP_URL:-http://localhost:3000}
       FILE_ENCRYPTION_KEY: ${FILE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000001}
-      EMAIL_FROM: ${EMAIL_FROM:-حركة تحرير الجزيرة <no-reply@example.com>}
+      EMAIL_FROM: ${EMAIL_FROM:-حركة التحرير وحماية السيادة <no-reply@example.com>}
     ports:
       - '3000:3000'
     volumes:
