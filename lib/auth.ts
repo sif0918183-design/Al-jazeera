@@ -22,7 +22,7 @@ if (process.env.VERCEL_ENV === 'production' && !authSecret) {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   secret: authSecret || (process.env.NODE_ENV === 'production' ? undefined : 'dev-insecure-secret-change-me'),
-  session: { strategy: 'jwt', maxAge: 60 * 60 * 8, updateAge: 60 * 30 },
+  session: { strategy: 'jwt', maxAge: 60 * 60 * 24 * 30 },
   pages: { signIn: '/login', error: '/login' },
   providers: [
     Credentials({
